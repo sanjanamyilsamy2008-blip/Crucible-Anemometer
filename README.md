@@ -7,6 +7,9 @@ menu. Start Game opens the selected expedition briefing; Level Selection,
 Instructions, Settings, and Exit each have their own menu panel. The first
 expedition is available, while the later sectors are marked as coming soon.
 
+The cup anemometer spins with wind-driven inertia. Click the rotor, or focus it
+and use Left/Right or A/D to change direction; Space adds a stronger gust.
+
 The repository does not yet include a game engine or gameplay code, so the
 menu is implemented in plain HTML, CSS, and Canvas without external assets or
 dependencies.
