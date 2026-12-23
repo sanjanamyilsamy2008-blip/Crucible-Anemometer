@@ -1,0 +1,864 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11110f">
+  <title>Crucible Anemometer — Foundry</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --ink: #f3eee4;
+      --muted: #a6a197;
+      --ember: #ff793d;
+      --gold: #ffc16b;
+      --panel: rgba(22, 21, 19, .9);
+      font-family: "Segoe UI", "Helvetica Neue", sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-width: 320px;
+      min-height: 100svh;
+      overflow: hidden;
+      color: var(--ink);
+      background: #11110f;
+    }
+
+    button { font: inherit; }
+
+    .scene {
+      position: relative;
+      isolation: isolate;
+      min-height: 100svh;
+      overflow: hidden;
+      background:
+        radial-gradient(ellipse at 73% 66%, rgba(245, 83, 30, .17), transparent 33%),
+        linear-gradient(112deg, #171614 2%, #211b17 49%, #191512 100%);
+    }
+
+    #foundry {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .scene::before,
+    .scene::after {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      content: "";
+      pointer-events: none;
+    }
+
+    .scene::before {
+      background:
+        linear-gradient(90deg, rgba(15, 15, 14, .93) 0%, rgba(15, 15, 14, .79) 32%, rgba(15, 15, 14, .22) 72%, rgba(15, 15, 14, .12) 100%),
+        linear-gradient(0deg, rgba(16, 15, 13, .87) 0%, transparent 28%, rgba(15, 14, 13, .18) 100%);
+    }
+
+    .scene::after {
+      opacity: .14;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.26'/%3E%3C/svg%3E");
+      mix-blend-mode: soft-light;
+    }
+
+    .topbar,
+    .content,
+    .bottombar { position: relative; z-index: 1; }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 30px 5.2vw;
+      border-bottom: 1px solid rgba(255, 237, 214, .1);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 13px;
+      color: inherit;
+      text-decoration: none;
+    }
+
+    .brand-mark {
+      display: grid;
+      width: 40px;
+      height: 40px;
+      place-items: center;
+      border: 1px solid rgba(255, 176, 104, .48);
+      border-radius: 50%;
+      color: var(--gold);
+      box-shadow: 0 0 23px rgba(255, 104, 53, .13), inset 0 0 15px rgba(255, 104, 53, .11);
+    }
+
+    .brand-mark svg { width: 22px; height: 22px; }
+    .brand-name { font: 600 12px/1.2 "Segoe UI", sans-serif; letter-spacing: .19em; }
+    .brand-name span { display: block; margin-top: 4px; color: #a29a8d; font-size: 9px; letter-spacing: .27em; }
+
+    .shift {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+      color: #c7bcae;
+      font-size: 10px;
+      letter-spacing: .18em;
+      text-transform: uppercase;
+    }
+
+    .status-light {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #ff8b4b;
+      box-shadow: 0 0 12px #ff642e;
+      animation: pulse 2.5s ease-in-out infinite;
+    }
+
+    .content {
+      display: flex;
+      align-items: center;
+      width: min(1160px, 89.6vw);
+      min-height: calc(100svh - 188px);
+      margin: 0 auto;
+      padding: 48px 0 55px;
+    }
+
+    .menu { width: min(480px, 100%); animation: rise-in .8s cubic-bezier(.2,.75,.25,1) both; }
+
+    .eyebrow {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      color: var(--gold);
+      font-size: 10px;
+      font-weight: 650;
+      letter-spacing: .26em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before { width: 31px; height: 1px; background: var(--ember); content: ""; }
+
+    h1 {
+      margin: 0;
+      font: 500 clamp(48px, 6.3vw, 82px)/.92 Georgia, "Times New Roman", serif;
+      letter-spacing: -.055em;
+      text-shadow: 0 5px 28px rgba(0, 0, 0, .34);
+    }
+
+    h1 span { display: block; color: #ffb370; font-style: italic; }
+
+    .intro {
+      max-width: 365px;
+      margin: 23px 0 28px;
+      color: #bbb4a9;
+      font-size: 14px;
+      line-height: 1.8;
+    }
+
+    .menu-actions { display: grid; gap: 9px; width: min(342px, 100%); }
+
+    .menu-button {
+      position: relative;
+      display: flex;
+      align-items: center;
+      min-height: 47px;
+      padding: 0 17px;
+      overflow: hidden;
+      border: 1px solid rgba(237, 222, 199, .14);
+      border-radius: 3px;
+      color: #e5ded2;
+      background: rgba(35, 33, 30, .71);
+      cursor: pointer;
+      text-align: left;
+      transition: color .22s ease, border-color .22s ease, background .22s ease, transform .22s ease;
+    }
+
+    .menu-button::before {
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: 2px;
+      background: var(--ember);
+      content: "";
+      opacity: 0;
+      transition: opacity .22s ease;
+    }
+
+    .menu-button:hover,
+    .menu-button:focus-visible {
+      transform: translateX(4px);
+      border-color: rgba(255, 169, 105, .58);
+      outline: none;
+      color: white;
+      background: rgba(53, 39, 30, .87);
+    }
+
+    .menu-button:hover::before,
+    .menu-button:focus-visible::before { opacity: 1; }
+
+    .menu-button.primary {
+      justify-content: space-between;
+      min-height: 53px;
+      border-color: transparent;
+      color: #21140e;
+      background: linear-gradient(105deg, #ffc17d, #f68b4c);
+      box-shadow: 0 7px 30px rgba(223, 91, 43, .19);
+      font-weight: 700;
+    }
+
+    .menu-button.primary:hover,
+    .menu-button.primary:focus-visible {
+      border-color: #ffd7a3;
+      background: linear-gradient(105deg, #ffd09a, #ff9e62);
+    }
+
+    .menu-button.primary::before { display: none; }
+    .button-label { display: flex; align-items: center; gap: 13px; font-size: 13px; letter-spacing: .035em; }
+    .button-icon { display: grid; width: 19px; place-items: center; color: #c5a184; }
+    .primary .button-icon { color: #4a291a; }
+    .button-arrow { font-size: 18px; transition: transform .22s ease; }
+    .primary:hover .button-arrow { transform: translateX(4px); }
+    .key-hint { margin: 14px 0 0; color: #928a7e; font-size: 10px; letter-spacing: .1em; }
+
+    .bottombar {
+      position: absolute;
+      right: 0;
+      bottom: 0;
+      left: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 61px;
+      padding: 0 5.2vw;
+      border-top: 1px solid rgba(255, 237, 214, .1);
+      color: #a69d91;
+      font-size: 9px;
+      letter-spacing: .16em;
+      text-transform: uppercase;
+    }
+
+    .location { display: flex; align-items: center; gap: 9px; }
+    .location svg { width: 13px; color: #ff985c; }
+    .edition { color: #817a70; }
+
+    .dialog-backdrop {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      padding: 20px;
+      place-items: center;
+      background: rgba(9, 9, 8, .72);
+      backdrop-filter: blur(8px);
+      animation: fade-in .18s ease both;
+    }
+
+    .dialog-backdrop[hidden] { display: none; }
+
+    .dialog {
+      position: relative;
+      width: min(490px, 100%);
+      padding: clamp(25px, 5vw, 40px);
+      border: 1px solid rgba(255, 192, 130, .25);
+      border-radius: 5px;
+      background:
+        radial-gradient(ellipse at 100% 0, rgba(180, 76, 36, .17), transparent 48%),
+        #1c1a17;
+      box-shadow: 0 24px 90px rgba(0, 0, 0, .5);
+      animation: rise-in .25s ease both;
+    }
+
+    .dialog-close {
+      position: absolute;
+      top: 17px;
+      right: 17px;
+      width: 34px;
+      height: 34px;
+      border: 1px solid rgba(255, 255, 255, .14);
+      border-radius: 50%;
+      color: #c7bcae;
+      background: transparent;
+      cursor: pointer;
+    }
+
+    .dialog-close:hover { color: white; border-color: var(--ember); }
+    .dialog-kicker { margin: 0 0 12px; color: var(--gold); font-size: 10px; letter-spacing: .22em; text-transform: uppercase; }
+    .dialog h2 { margin: 0 38px 12px 0; font: 500 34px/1.05 Georgia, serif; }
+    .dialog-copy { margin: 0 0 24px; color: #b6aea2; font-size: 13px; line-height: 1.75; }
+
+    .level-list { display: grid; gap: 9px; margin: 20px 0 24px; }
+
+    .level-option {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      width: 100%;
+      padding: 14px;
+      border: 1px solid rgba(255, 255, 255, .11);
+      border-radius: 3px;
+      color: #e9e1d5;
+      background: rgba(255, 255, 255, .025);
+      cursor: pointer;
+      text-align: left;
+    }
+
+    .level-option:hover,
+    .level-option[aria-pressed="true"] { border-color: rgba(255, 155, 91, .65); background: rgba(255, 125, 59, .09); }
+    .level-number { display: block; margin-bottom: 4px; color: #ffae71; font-size: 9px; letter-spacing: .18em; }
+    .level-name { font: 19px Georgia, serif; }
+    .level-state { color: #9e9589; font-size: 10px; }
+
+    .instruction-list { display: grid; gap: 14px; margin: 22px 0 24px; padding: 0; list-style: none; }
+    .instruction-list li { display: flex; gap: 13px; color: #c9c0b4; font-size: 12px; line-height: 1.6; }
+    .instruction-list b { min-width: 23px; color: var(--gold); font-size: 10px; letter-spacing: .1em; }
+
+    .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
+    .setting-label strong { display: block; font-size: 13px; font-weight: 500; }
+    .setting-label span { display: block; margin-top: 5px; color: #9f978b; font-size: 11px; }
+
+    .toggle { position: relative; width: 42px; height: 24px; flex: 0 0 auto; }
+    .toggle input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+    .toggle-track { position: absolute; inset: 0; border: 1px solid #63594e; border-radius: 20px; background: #302b26; cursor: pointer; transition: .2s; }
+    .toggle-track::after { position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #a49a8d; content: ""; transition: .2s; }
+    .toggle input:checked + .toggle-track { border-color: #d7834c; background: #78442c; }
+    .toggle input:checked + .toggle-track::after { transform: translateX(17px); background: #ffd09b; }
+    .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 23px; }
+    .dialog-button { min-height: 42px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px; color: #ddd4c8; background: transparent; cursor: pointer; font-size: 11px; }
+    .dialog-button:hover { border-color: rgba(255, 255, 255, .42); }
+    .dialog-button.primary { border-color: transparent; color: #24150e; background: linear-gradient(105deg, #ffc17d, #f68b4c); font-weight: 700; }
+    .dialog-button.primary:hover { background: linear-gradient(105deg, #ffd09a, #ff9e62); }
+
+    .reduced-motion *,
+    .reduced-motion *::before,
+    .reduced-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+
+    @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes pulse { 50% { opacity: .55; box-shadow: 0 0 5px #ff642e; } }
+
+    @media (max-width: 700px) {
+      .topbar { padding: 21px 6vw; }
+      .content { width: 88vw; min-height: calc(100svh - 148px); padding: 35px 0 48px; }
+      .scene::before { background: linear-gradient(90deg, rgba(15, 15, 14, .93), rgba(15, 15, 14, .67)), linear-gradient(0deg, rgba(16, 15, 13, .8), transparent 45%); }
+      .bottombar { min-height: 54px; padding: 0 6vw; font-size: 8px; }
+      .shift { font-size: 8px; }
+    }
+
+    @media (max-width: 420px) {
+      .brand-name { font-size: 10px; }
+      .brand-mark { width: 35px; height: 35px; }
+      .shift { letter-spacing: .1em; }
+      h1 { font-size: 53px; }
+      .intro { font-size: 13px; }
+      .edition { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="scene" id="scene">
+    <canvas id="foundry" aria-hidden="true"></canvas>
+
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Crucible Anemometer home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none">
+            <circle cx="12" cy="12" r="2" stroke="currentColor" stroke-width="1.4"/>
+            <path d="M12 10V3M13.7 12l6.1-3.5M10.3 12l-6.1 3.5M12 14v7M10.3 12L4.2 8.5M13.7 12l6.1 3.5" stroke="currentColor" stroke-linecap="round" stroke-width="1.35"/>
+            <circle cx="12" cy="3" r="1.15" fill="currentColor"/>
+            <circle cx="19.8" cy="8.5" r="1.15" fill="currentColor"/>
+            <circle cx="4.2" cy="15.5" r="1.15" fill="currentColor"/>
+          </svg>
+        </span>
+        <span class="brand-name">CRUCIBLE ANEMOMETER<span>THE FORGE IS AWAKE</span></span>
+      </a>
+      <div class="shift"><span class="status-light"></span> SHIFT 01 &nbsp;·&nbsp; THE IGNITION</div>
+    </header>
+
+    <section class="content" aria-labelledby="game-title">
+      <div class="menu">
+        <p class="eyebrow">The Emberworks await</p>
+        <h1 id="game-title">Harness <span>the heat.</span></h1>
+        <p class="intro">Deep beneath the ironworks, ancient wind engines stir. Step into the foundry, master the draft, and keep the crucible alive.</p>
+
+        <nav class="menu-actions" aria-label="Main menu">
+          <button class="menu-button primary" type="button" data-action="start">
+            <span class="button-label"><span class="button-icon" aria-hidden="true">▶</span>Start Game</span>
+            <span class="button-arrow" aria-hidden="true">→</span>
+          </button>
+          <button class="menu-button" type="button" data-action="levels"><span class="button-label"><span class="button-icon" aria-hidden="true">▤</span>Level Selection</span></button>
+          <button class="menu-button" type="button" data-action="instructions"><span class="button-label"><span class="button-icon" aria-hidden="true">◎</span>Instructions</span></button>
+          <button class="menu-button" type="button" data-action="settings"><span class="button-label"><span class="button-icon" aria-hidden="true">⚙</span>Settings</span></button>
+          <button class="menu-button" type="button" data-action="exit"><span class="button-label"><span class="button-icon" aria-hidden="true">↗</span>Exit</span></button>
+        </nav>
+        <p class="key-hint">WIND THE BELLOWS. WATCH THE VANES. TRUST YOUR INSTINCT.</p>
+      </div>
+    </section>
+
+    <footer class="bottombar">
+      <span class="location">
+        <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14s5-4.6 5-8A5 5 0 0 0 3 6c0 3.4 5 8 5 8Z" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="6" r="1.6" stroke="currentColor" stroke-width="1.2"/></svg>
+        Sector 07 &nbsp; / &nbsp; The Emberworks
+      </span>
+      <span class="edition">A NEW AGE OF INDUSTRY &nbsp;·&nbsp; V. 01.04</span>
+    </footer>
+  </main>
+
+  <div class="dialog-backdrop" id="dialog-backdrop" hidden>
+    <section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" aria-describedby="dialog-copy">
+      <button class="dialog-close" type="button" aria-label="Close dialog">×</button>
+      <div id="dialog-content"></div>
+    </section>
+  </div>
+
+  <script>
+    (() => {
+      const canvas = document.querySelector("#foundry");
+      const context = canvas.getContext("2d");
+      const scene = document.querySelector("#scene");
+      const backdrop = document.querySelector("#dialog-backdrop");
+      const dialogContent = document.querySelector("#dialog-content");
+      const closeButton = document.querySelector(".dialog-close");
+      const levels = [
+        { number: "01", name: "The Ignition", description: "A quiet furnace. A first draft." },
+        { number: "02", name: "Ashfall Gallery", description: "Crosswinds gather beyond the stacks." },
+        { number: "03", name: "The Deep Crucible", description: "The old heart burns without a keeper." }
+      ];
+      let selectedLevel = 0;
+      let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let embersEnabled = true;
+      let width = 0;
+      let height = 0;
+      let pixelRatio = 1;
+      let lastFocused = null;
+      let raf = 0;
+      let particles = [];
+
+      function resize() {
+        const rect = scene.getBoundingClientRect();
+        width = rect.width;
+        height = rect.height;
+        pixelRatio = Math.min(window.devicePixelRatio || 1, 2);
+        canvas.width = Math.round(width * pixelRatio);
+        canvas.height = Math.round(height * pixelRatio);
+        context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
+        particles = Array.from({ length: Math.min(90, Math.round(width * height / 12500)) }, () => ({
+          x: Math.random() * width,
+          y: Math.random() * height,
+          rise: .25 + Math.random() * .9,
+          drift: (Math.random() - .5) * .32,
+          radius: .6 + Math.random() * 1.7,
+          alpha: .22 + Math.random() * .58,
+          phase: Math.random() * Math.PI * 2
+        }));
+      }
+
+      function roundedRect(x, y, w, h, r) {
+        context.beginPath();
+        context.roundRect(x, y, w, h, r);
+      }
+
+      function drawFurnace(x, y, scale, time) {
+        const glow = .82 + Math.sin(time * .0018 + x) * .12;
+        context.save();
+        context.translate(x, y);
+        context.scale(scale, scale);
+
+        const halo = context.createRadialGradient(0, 12, 8, 0, 12, 132);
+        halo.addColorStop(0, `rgba(255, 97, 35, ${.19 * glow})`);
+        halo.addColorStop(1, "rgba(255, 70, 25, 0)");
+        context.fillStyle = halo;
+        context.fillRect(-145, -115, 290, 260);
+
+        context.fillStyle = "#24211e";
+        context.fillRect(-81, -90, 162, 171);
+        context.fillStyle = "#34302b";
+        context.fillRect(-72, -81, 144, 153);
+        context.fillStyle = "#1b1917";
+        context.fillRect(-63, -72, 126, 144);
+        context.strokeStyle = "#62584e";
+        context.lineWidth = 3;
+        context.strokeRect(-82, -91, 164, 174);
+
+        for (let row = 0; row < 5; row++) {
+          const brickY = -68 + row * 31;
+          context.strokeStyle = "rgba(151, 130, 107, .21)";
+          context.lineWidth = 1;
+          context.beginPath();
+          context.moveTo(-78, brickY);
+          context.lineTo(78, brickY);
+          context.moveTo(row % 2 ? -34 : 9, brickY - 15);
+          context.lineTo(row % 2 ? -34 : 9, brickY);
+          context.stroke();
+        }
+
+        const fire = context.createRadialGradient(0, 40, 2, 0, 42, 70);
+        fire.addColorStop(0, `rgba(255, 213, 117, ${.96 * glow})`);
+        fire.addColorStop(.24, `rgba(255, 116, 38, ${.86 * glow})`);
+        fire.addColorStop(.7, `rgba(190, 49, 20, ${.5 * glow})`);
+        fire.addColorStop(1, "rgba(74, 25, 14, .1)");
+        context.fillStyle = fire;
+        roundedRect(-48, 7, 96, 68, 42);
+        context.fill();
+        context.fillStyle = `rgba(255, 215, 132, ${.8 * glow})`;
+        context.fillRect(-43, 73, 86, 4);
+
+        context.fillStyle = "#302b26";
+        context.fillRect(-88, 82, 176, 10);
+        context.fillStyle = "#524a40";
+        context.fillRect(-95, 92, 190, 5);
+        context.fillStyle = "#27231f";
+        context.fillRect(-51, -153, 102, 62);
+        context.fillStyle = "#38322c";
+        context.fillRect(-43, -144, 86, 48);
+        context.fillStyle = "#494037";
+        context.fillRect(-49, -159, 98, 8);
+        context.restore();
+      }
+
+      function drawMachine(x, y, radius, time) {
+        const rotation = reducedMotion ? .4 : time * .00026;
+        context.save();
+
+        const halo = context.createRadialGradient(x, y, radius * .25, x, y, radius * 1.7);
+        halo.addColorStop(0, "rgba(255, 134, 62, .09)");
+        halo.addColorStop(1, "rgba(255, 108, 46, 0)");
+        context.fillStyle = halo;
+        context.fillRect(x - radius * 1.8, y - radius * 1.8, radius * 3.6, radius * 3.6);
+
+        context.strokeStyle = "rgba(114, 104, 92, .68)";
+        context.lineWidth = radius * .06;
+        context.beginPath();
+        context.moveTo(x, y + radius * .1);
+        context.lineTo(x, height + 14);
+        context.moveTo(x - radius * .6, height + 12);
+        context.lineTo(x, y + radius * .84);
+        context.lineTo(x + radius * .6, height + 12);
+        context.stroke();
+
+        context.strokeStyle = "rgba(186, 151, 114, .54)";
+        context.lineWidth = Math.max(2, radius * .026);
+        context.beginPath();
+        context.arc(x, y, radius * 1.09, 0, Math.PI * 2);
+        context.stroke();
+        context.strokeStyle = "rgba(112, 100, 86, .72)";
+        context.lineWidth = Math.max(1, radius * .012);
+        context.beginPath();
+        context.arc(x, y, radius * .94, 0, Math.PI * 2);
+        context.stroke();
+
+        for (let i = 0; i < 12; i++) {
+          const angle = (i / 12) * Math.PI * 2;
+          const inner = radius * 1.01;
+          const outer = radius * 1.1;
+          context.strokeStyle = "rgba(198, 174, 145, .55)";
+          context.lineWidth = Math.max(1, radius * .012);
+          context.beginPath();
+          context.moveTo(x + Math.cos(angle) * inner, y + Math.sin(angle) * inner);
+          context.lineTo(x + Math.cos(angle) * outer, y + Math.sin(angle) * outer);
+          context.stroke();
+        }
+
+        context.save();
+        context.translate(x, y);
+        context.rotate(rotation);
+        for (let i = 0; i < 3; i++) {
+          context.rotate((Math.PI * 2) / 3);
+          context.fillStyle = "#52463a";
+          context.strokeStyle = "#a58a69";
+          context.lineWidth = Math.max(1, radius * .018);
+          context.beginPath();
+          context.moveTo(0, -radius * .13);
+          context.bezierCurveTo(radius * .15, -radius * .37, radius * .49, -radius * .37, radius * .59, -radius * .24);
+          context.bezierCurveTo(radius * .46, -radius * .1, radius * .2, -radius * .07, 0, radius * .13);
+          context.closePath();
+          context.fill();
+          context.stroke();
+          context.strokeStyle = "rgba(253, 180, 105, .55)";
+          context.lineWidth = Math.max(1, radius * .01);
+          context.beginPath();
+          context.moveTo(radius * .1, -radius * .13);
+          context.lineTo(radius * .46, -radius * .25);
+          context.stroke();
+        }
+        context.fillStyle = "#322b25";
+        context.strokeStyle = "#d39a60";
+        context.lineWidth = Math.max(2, radius * .035);
+        context.beginPath();
+        context.arc(0, 0, radius * .105, 0, Math.PI * 2);
+        context.fill();
+        context.stroke();
+        context.restore();
+
+        context.fillStyle = "#403931";
+        context.fillRect(x - radius * .14, y + radius * .13, radius * .28, height - y);
+        context.fillStyle = "#665b4d";
+        context.fillRect(x - radius * .49, height - 13, radius * .98, 12);
+        context.restore();
+      }
+
+      function drawSmoke(time) {
+        const chimneys = [width * .16, width * .84];
+        for (let i = 0; i < chimneys.length; i++) {
+          const x = chimneys[i];
+          for (let puff = 0; puff < 5; puff++) {
+            const cycle = (time * .000025 + puff * .2 + i * .37) % 1;
+            const drift = Math.sin(time * .00028 + puff * 2 + i) * (10 + cycle * 21);
+            const radius = 7 + cycle * 37;
+            context.fillStyle = `rgba(125, 119, 111, ${(1 - cycle) * .075})`;
+            context.beginPath();
+            context.arc(x + drift, height * .44 - cycle * height * .39, radius, 0, Math.PI * 2);
+            context.fill();
+          }
+        }
+      }
+
+      function drawParticles(time, delta) {
+        if (!embersEnabled) return;
+        for (const particle of particles) {
+          if (!reducedMotion) {
+            particle.y -= particle.rise * delta * .035;
+            particle.x += (particle.drift + Math.sin(time * .001 + particle.phase) * .11) * delta * .035;
+            if (particle.y < -4) {
+              particle.y = height + 3;
+              particle.x = Math.random() * width;
+            }
+          }
+          const shimmer = .65 + Math.sin(time * .003 + particle.phase) * .35;
+          context.fillStyle = `rgba(255, ${128 + Math.floor(shimmer * 70)}, 75, ${particle.alpha * shimmer})`;
+          context.beginPath();
+          context.arc(particle.x, particle.y, particle.radius * shimmer, 0, Math.PI * 2);
+          context.fill();
+        }
+      }
+
+      function drawFloor() {
+        const floorY = height * .81;
+        const gradient = context.createLinearGradient(0, floorY, 0, height);
+        gradient.addColorStop(0, "rgba(47, 37, 29, .25)");
+        gradient.addColorStop(1, "rgba(16, 15, 14, .88)");
+        context.fillStyle = gradient;
+        context.fillRect(0, floorY, width, height - floorY);
+        context.strokeStyle = "rgba(205, 153, 105, .22)";
+        context.lineWidth = 2;
+        context.beginPath();
+        context.moveTo(0, floorY);
+        context.lineTo(width, floorY);
+        context.stroke();
+
+        context.strokeStyle = "rgba(171, 142, 112, .12)";
+        context.lineWidth = 1;
+        for (let i = -2; i < 10; i++) {
+          const x = (width / 8) * i;
+          context.beginPath();
+          context.moveTo(x, floorY);
+          context.lineTo(width / 2 + (x - width / 2) * 1.9, height);
+          context.stroke();
+        }
+        for (let row = 1; row <= 4; row++) {
+          const y = floorY + ((height - floorY) * row) / 5;
+          context.beginPath();
+          context.moveTo(0, y);
+          context.lineTo(width, y);
+          context.stroke();
+        }
+      }
+
+      function draw(time) {
+        if (!context) return;
+        const delta = Math.min(42, time - (draw.lastTime || time));
+        draw.lastTime = time;
+        context.clearRect(0, 0, width, height);
+
+        const wall = context.createLinearGradient(0, 0, 0, height);
+        wall.addColorStop(0, "#211e1b");
+        wall.addColorStop(.62, "#30251e");
+        wall.addColorStop(1, "#3e2a1d");
+        context.fillStyle = wall;
+        context.fillRect(0, 0, width, height);
+
+        context.fillStyle = "rgba(134, 119, 100, .075)";
+        for (let row = 0; row < 9; row++) {
+          const y = row * 43 - 4;
+          context.fillRect(0, y, width, 1);
+          for (let col = 0; col < Math.ceil(width / 94) + 1; col++) {
+            context.fillRect(col * 94 + (row % 2) * 47, y - 43, 1, 43);
+          }
+        }
+
+        context.fillStyle = "#292520";
+        context.fillRect(0, height * .2, width, height * .036);
+        context.fillStyle = "rgba(180, 149, 114, .28)";
+        context.fillRect(0, height * .2, width, 2);
+
+        const furnaceScale = Math.max(.66, Math.min(1, height / 790));
+        drawFurnace(width * .14, height * .68, furnaceScale * .85, time);
+        drawFurnace(width * .91, height * .65, furnaceScale * .73, time);
+        drawSmoke(time);
+        drawFloor();
+
+        const machineRadius = Math.min(width * .17, height * .255);
+        drawMachine(width * .73, height * .52, machineRadius, time);
+        drawParticles(time, delta);
+
+        if (!reducedMotion) raf = requestAnimationFrame(draw);
+      }
+
+      function renderStatic() {
+        if (raf) cancelAnimationFrame(raf);
+        draw.lastTime = 0;
+        draw(performance.now());
+      }
+
+      function renderDialog(kind) {
+        const level = levels[selectedLevel];
+        const templates = {
+          start: `
+            <p class="dialog-kicker">The Emberworks &nbsp;·&nbsp; Shift 01</p>
+            <h2 id="dialog-title">${level.name}</h2>
+            <p class="dialog-copy" id="dialog-copy">The bellows are primed, the furnace is lit, and the wind engines are turning. Your first shift starts here. Ready to enter the foundry?</p>
+            <div class="dialog-actions">
+              <button class="dialog-button" type="button" data-dialog-action="close">Not yet</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="launch">Begin shift &nbsp; →</button>
+            </div>`,
+          levels: `
+            <p class="dialog-kicker">Choose your expedition</p>
+            <h2 id="dialog-title">Select a level</h2>
+            <p class="dialog-copy" id="dialog-copy">Every furnace has its own rhythm. Pick a destination for your next shift.</p>
+            <div class="level-list">${levels.map((item, index) => `
+              <button class="level-option" type="button" data-level="${index}" aria-pressed="${index === selectedLevel}">
+                <span><span class="level-number">SECTOR ${item.number}</span><span class="level-name">${item.name}</span></span>
+                <span class="level-state">${index === 0 ? "AVAILABLE" : "LOCKED"}</span>
+              </button>`).join("")}</div>
+            <div class="dialog-actions">
+              <button class="dialog-button" type="button" data-dialog-action="close">Back</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="choose-level" ${selectedLevel !== 0 ? "disabled" : ""}>${selectedLevel === 0 ? "Enter level &nbsp; →" : "Coming soon"}</button>
+            </div>`,
+          instructions: `
+            <p class="dialog-kicker">A keeper's field guide</p>
+            <h2 id="dialog-title">Read the wind</h2>
+            <p class="dialog-copy" id="dialog-copy">The foundry rewards a steady hand and an eye on every moving part.</p>
+            <ol class="instruction-list">
+              <li><b>01</b><span>Watch the anemometer vanes to read the changing draft.</span></li>
+              <li><b>02</b><span>Keep the furnace breathing; let molten heat guide your path.</span></li>
+              <li><b>03</b><span>Explore each sector to uncover the old foundry's secrets.</span></li>
+            </ol>
+            <div class="dialog-actions"><button class="dialog-button primary" type="button" data-dialog-action="close">Understood</button></div>`,
+          settings: `
+            <p class="dialog-kicker">Make yourself at home</p>
+            <h2 id="dialog-title">Settings</h2>
+            <p class="dialog-copy" id="dialog-copy">Tune the foundry's atmosphere to suit your setup.</p>
+            <div class="setting-row">
+              <span class="setting-label"><strong>Ember particles</strong><span>Show drifting sparks in the foundry</span></span>
+              <label class="toggle"><input type="checkbox" data-setting="embers" ${embersEnabled ? "checked" : ""}><span class="toggle-track"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label"><strong>Reduced motion</strong><span>Slow the machines and smoke</span></span>
+              <label class="toggle"><input type="checkbox" data-setting="motion" ${reducedMotion ? "checked" : ""}><span class="toggle-track"></span></label>
+            </div>
+            <div class="dialog-actions"><button class="dialog-button primary" type="button" data-dialog-action="close">Done</button></div>`,
+          exit: `
+            <p class="dialog-kicker">The foundry will be here</p>
+            <h2 id="dialog-title">Leave the shift?</h2>
+            <p class="dialog-copy" id="dialog-copy">Your expedition is ready whenever you are. You can close this browser tab to leave the game.</p>
+            <div class="dialog-actions">
+              <button class="dialog-button" type="button" data-dialog-action="close">Stay here</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="confirm-exit">I understand</button>
+            </div>`
+        };
+
+        dialogContent.innerHTML = templates[kind];
+        backdrop.hidden = false;
+        lastFocused = document.activeElement;
+        closeButton.focus();
+      }
+
+      function closeDialog() {
+        backdrop.hidden = true;
+        if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
+      }
+
+      document.querySelector(".menu-actions").addEventListener("click", event => {
+        const button = event.target.closest("[data-action]");
+        if (!button) return;
+        const action = button.dataset.action;
+        if (action === "start") renderDialog("start");
+        else renderDialog(action);
+      });
+
+      dialogContent.addEventListener("click", event => {
+        const levelButton = event.target.closest("[data-level]");
+        if (levelButton) {
+          const nextLevel = Number(levelButton.dataset.level);
+          if (!Number.isInteger(nextLevel) || !levels[nextLevel]) return;
+          selectedLevel = nextLevel;
+          renderDialog("levels");
+          return;
+        }
+
+        const action = event.target.closest("[data-dialog-action]")?.dataset.dialogAction;
+        if (!action) return;
+        if (action === "close" || action === "confirm-exit") closeDialog();
+        if (action === "launch") {
+          closeDialog();
+          renderDialog("instructions");
+          dialogContent.querySelector(".dialog-kicker").textContent = `Shift ${levels[selectedLevel].number} · ${levels[selectedLevel].name}`;
+          dialogContent.querySelector(".dialog-copy").textContent = "Your first expedition is on the horizon. The anemometer is turning, the foundry is alive, and the Emberworks are ready to explore.";
+        }
+        if (action === "choose-level") renderDialog("start");
+      });
+
+      dialogContent.addEventListener("change", event => {
+        const setting = event.target.dataset.setting;
+        if (setting === "embers") embersEnabled = event.target.checked;
+        if (setting === "motion") {
+          reducedMotion = event.target.checked;
+          scene.classList.toggle("reduced-motion", reducedMotion);
+          renderStatic();
+          if (!reducedMotion) raf = requestAnimationFrame(draw);
+        }
+      });
+
+      closeButton.addEventListener("click", closeDialog);
+      backdrop.addEventListener("click", event => {
+        if (event.target === backdrop) closeDialog();
+      });
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && !backdrop.hidden) closeDialog();
+        if (event.key === "Tab" && !backdrop.hidden) {
+          const focusable = [...backdrop.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
+        }
+      });
+
+      window.addEventListener("resize", () => {
+        resize();
+        renderStatic();
+        if (!reducedMotion) raf = requestAnimationFrame(draw);
+      });
+
+      scene.classList.toggle("reduced-motion", reducedMotion);
+      resize();
+      renderStatic();
+      if (!reducedMotion) raf = requestAnimationFrame(draw);
+    })();
+  </script>
+</body>
+</html>
