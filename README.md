@@ -10,6 +10,10 @@ expedition is available, while the later sectors are marked as coming soon.
 The cup anemometer spins with wind-driven inertia. Click the rotor, or focus it
 and use Left/Right or A/D to change direction; Space adds a stronger gust.
 
+Each of the three tower gauges reports its own live wind speed. Adjust a
+tower's heading with its slider or the keyboard until all three readings are
+within 0.4 m/s; the gauges turn green when balanced and red while they differ.
+
 The repository does not yet include a game engine or gameplay code, so the
 menu is implemented in plain HTML, CSS, and Canvas without external assets or
 dependencies.

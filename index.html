@@ -117,6 +117,112 @@
     .rotor-metrics { color: #a99b89; font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
     .rotor-metrics strong { color: var(--gold); font-weight: 600; }
 
+    .tower-dashboard {
+      position: absolute;
+      z-index: 3;
+      right: max(5.2vw, calc((100vw - 1160px) / 2));
+      bottom: 76px;
+      width: min(444px, 42vw);
+    }
+
+    .tower-list {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 9px;
+    }
+
+    .tower-gauge {
+      min-width: 0;
+      padding: 11px;
+      border: 1px solid rgba(240, 216, 183, .19);
+      border-radius: 4px;
+      background: linear-gradient(145deg, rgba(32, 29, 25, .96), rgba(18, 17, 15, .94));
+      box-shadow: 0 8px 25px rgba(0, 0, 0, .28), inset 0 1px rgba(255, 237, 214, .035);
+      transition: border-color .22s ease, box-shadow .22s ease;
+    }
+
+    .tower-gauge[data-state="balanced"] {
+      border-color: rgba(105, 222, 150, .72);
+      box-shadow: 0 0 18px rgba(77, 220, 133, .15), inset 0 0 20px rgba(77, 220, 133, .05);
+    }
+
+    .gauge-heading {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+      margin-bottom: 9px;
+      color: #aea395;
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .13em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .gauge-heading span:last-child { color: var(--gold); font-size: 8px; letter-spacing: .04em; }
+    .tower-gauge[data-state="balanced"] .gauge-heading span:last-child { color: #81e5a2; }
+
+    .gauge-reading { display: flex; align-items: baseline; gap: 5px; white-space: nowrap; }
+    .gauge-speed { color: #fff0de; font: 500 25px/.95 Georgia, "Times New Roman", serif; font-variant-numeric: tabular-nums; }
+    .gauge-unit { color: #8e857a; font-size: 8px; letter-spacing: .12em; }
+
+    .gauge-track {
+      height: 5px;
+      margin: 9px 0 10px;
+      overflow: hidden;
+      border: 1px solid rgba(241, 219, 191, .1);
+      border-radius: 6px;
+      background: rgba(109, 48, 34, .4);
+    }
+
+    .gauge-fill {
+      width: 50%;
+      height: 100%;
+      transform: scaleX(var(--meter-level, .5));
+      transform-origin: left;
+      border-radius: inherit;
+      background: linear-gradient(90deg, #df473c, #ff9670);
+      box-shadow: 0 0 9px rgba(255, 91, 66, .45);
+      transition: transform .24s ease, background .25s ease, box-shadow .25s ease;
+    }
+
+    .tower-gauge[data-state="balanced"] .gauge-fill {
+      background: linear-gradient(90deg, #31ba72, #a5f1ae);
+      box-shadow: 0 0 9px rgba(77, 220, 133, .46);
+    }
+
+    .gauge-controls { display: grid; gap: 6px; }
+    .gauge-angle { display: flex; align-items: center; justify-content: space-between; color: #9e958a; font-size: 9px; letter-spacing: .08em; }
+    .gauge-angle output { color: #e8d5bb; font-size: 10px; font-variant-numeric: tabular-nums; letter-spacing: .04em; }
+
+    .gauge-slider {
+      width: 100%;
+      height: 12px;
+      margin: 0;
+      accent-color: #ff9e61;
+      cursor: pointer;
+      touch-action: pan-y;
+    }
+
+    .gauge-slider:focus-visible { outline: 2px solid #ffd096; outline-offset: 3px; border-radius: 2px; }
+    .tower-gauge[data-state="balanced"] .gauge-slider { accent-color: #74dc99; }
+
+    .balance-status {
+      position: absolute;
+      top: -25px;
+      right: 2px;
+      color: #ff9381;
+      font-size: 9px;
+      font-weight: 650;
+      letter-spacing: .15em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .balance-status::before { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; content: ""; }
+    .tower-dashboard[data-state="balanced"] .balance-status { color: #83e5a3; }
+
     .rotor-hit {
       position: absolute;
       z-index: 0;
@@ -391,7 +497,7 @@
 
     .reduced-motion *,
     .reduced-motion *::before,
-    .reduced-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+    .reduced-motion *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 
     @keyframes rise-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
@@ -409,12 +515,34 @@
       .key-hint { margin-top: 11px; font-size: 9px; }
     }
 
+    @media (min-width: 701px) and (max-width: 1020px) {
+      .content { width: 44vw; margin-left: 5vw; }
+      .menu { width: 100%; }
+      .tower-dashboard { right: 4vw; width: 42vw; }
+      .tower-list { gap: 6px; }
+      .tower-gauge { padding: 8px; }
+      .gauge-heading { font-size: 8px; letter-spacing: .09em; }
+      .gauge-speed { font-size: 22px; }
+    }
+
     @media (max-width: 700px) {
       .topbar { padding: 21px 6vw; }
-      .content { width: 74vw; min-height: calc(100svh - 148px); margin: 0 0 0 6vw; padding: 35px 0 48px; }
+      .content { width: 56vw; min-height: calc(100svh - 148px); margin: 0 0 0 6vw; padding: 35px 0 48px; }
       .scene::before { background: linear-gradient(90deg, rgba(15, 15, 14, .84), rgba(15, 15, 14, .57) 48%, rgba(15, 15, 14, .27)), linear-gradient(0deg, rgba(16, 15, 13, .76), transparent 48%); }
       .bottombar { min-height: 54px; padding: 0 6vw; font-size: 8px; }
       .shift { font-size: 8px; }
+      .tower-dashboard {
+        right: 4vw;
+        bottom: 67px;
+        width: 34vw;
+      }
+      .tower-list { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+      .tower-gauge { padding: 8px; }
+      .gauge-heading { margin-bottom: 5px; font-size: 8px; }
+      .gauge-speed { font-size: 21px; }
+      .gauge-track { margin: 6px 0; }
+      .gauge-controls { gap: 2px; }
+      .balance-status { top: -20px; font-size: 8px; }
     }
 
     @media (max-width: 420px) {
@@ -425,6 +553,12 @@
       h1 { font-size: 53px; }
       .intro { font-size: 13px; }
       .edition { display: none; }
+      .content { width: 54vw; }
+      .tower-dashboard { width: 31vw; }
+      .tower-gauge { padding: 6px; }
+      .gauge-heading { font-size: 7px; letter-spacing: .08em; }
+      .gauge-heading span:last-child { font-size: 7px; }
+      .gauge-speed { font-size: 19px; }
     }
 
     @media (max-width: 700px) {
@@ -437,6 +571,14 @@
       .brand-name { font-size: 9px; letter-spacing: .12em; }
       .brand-name span { font-size: 8px; letter-spacing: .16em; }
       .rotor-metrics { font-size: 7px; }
+      .content { width: 56vw; }
+      .tower-dashboard { width: 34vw; right: 3vw; }
+      .eyebrow { margin-bottom: 13px; }
+      .intro { margin: 13px 0 16px; line-height: 1.55; }
+      .menu-actions { gap: 6px; }
+      .menu-button { min-height: 40px; }
+      .menu-button.primary { min-height: 44px; }
+      .key-hint { margin-top: 8px; line-height: 1.4; }
     }
   </style>
 </head>
@@ -448,6 +590,11 @@
     </button>
     <span class="sr-only" id="rotor-control-hint">Click to add a gust. Focus this control and use the left and right arrow keys or A and D to change direction. Space adds a stronger gust.</span>
     <span class="sr-only" id="rotor-status" aria-live="polite"></span>
+    <section class="tower-dashboard" id="tower-dashboard" data-state="unbalanced" aria-label="Wind tower gauges. Adjust each heading to bring the three wind readings within 0.4 meters per second.">
+      <div class="balance-status" id="balance-status">Winds unbalanced</div>
+      <div class="tower-list" id="tower-gauges"></div>
+    </section>
+    <span class="sr-only" id="tower-announcer" aria-live="polite"></span>
 
     <header class="topbar">
       <a class="brand" href="#" aria-label="Crucible Anemometer home">
@@ -487,7 +634,7 @@
           <button class="menu-button" type="button" data-action="settings"><span class="button-label"><span class="button-icon" aria-hidden="true">⚙</span>Settings</span></button>
           <button class="menu-button" type="button" data-action="exit"><span class="button-label"><span class="button-icon" aria-hidden="true">↗</span>Exit</span></button>
         </nav>
-        <p class="key-hint">CLICK THE ROTOR OR FOCUS IT AND USE ← / → TO ADD WIND.</p>
+        <p class="key-hint">SET EACH TOWER'S HEADING UNTIL ALL THREE WIND GAUGES TURN GREEN.</p>
       </div>
     </section>
 
@@ -520,6 +667,15 @@
       const rotorSpeedOutput = document.querySelector("#rotor-speed");
       const rotorDirectionOutput = document.querySelector("#rotor-direction");
       const rotorAngleOutput = document.querySelector("#rotor-angle");
+      const towerDashboard = document.querySelector("#tower-dashboard");
+      const towerGaugeList = document.querySelector("#tower-gauges");
+      const balanceStatus = document.querySelector("#balance-status");
+      const towerAnnouncer = document.querySelector("#tower-announcer");
+      const windTowers = [
+        { name: "West tower", heading: 15, windDirection: 30, phase: .5 },
+        { name: "Crucible tower", heading: 0, windDirection: 150, phase: 2.5 },
+        { name: "East tower", heading: 180, windDirection: 270, phase: 4.5 }
+      ];
       const levels = [
         { number: "01", name: "The Ignition", description: "A quiet furnace. A first draft." },
         { number: "02", name: "Ashfall Gallery", description: "Crosswinds gather beyond the stacks." },
@@ -538,6 +694,8 @@
       let rotorVelocity = reducedMotion ? 0 : .48;
       let rotorFlash = 0;
       let nextReadoutAt = 0;
+      let nextGaugeUpdateAt = 0;
+      let previousBalancedState = null;
 
       function resize() {
         const rect = scene.getBoundingClientRect();
@@ -592,6 +750,72 @@
         updateRotorReadout();
         rotorStatus.textContent = `${sign < 0 ? "Counterclockwise" : "Clockwise"} gust. Rotor at ${Math.round(Math.abs(rotorVelocity) * 60 / (Math.PI * 2))} RPM, ${rotorAngleOutput.textContent}.`;
         if (reducedMotion) renderStatic();
+      }
+
+      function updateTowerGauges(time) {
+        const readings = windTowers.map(tower => {
+          const difference = (tower.heading - tower.windDirection) * Math.PI / 180;
+          return 5 + 13 * ((1 + Math.cos(difference)) / 2) + Math.sin(time * .0012 + tower.phase) * .035;
+        });
+        const gap = Math.max(...readings) - Math.min(...readings);
+        const balanced = gap <= .4;
+        const state = balanced ? "balanced" : "unbalanced";
+
+        towerDashboard.dataset.state = state;
+        balanceStatus.textContent = `${balanced ? "Winds balanced" : "Winds unbalanced"} · Δ ${gap.toFixed(1)} m/s`;
+
+        if (previousBalancedState !== balanced) {
+          towerAnnouncer.textContent = balanced
+            ? `Winds balanced. All tower readings are within 0.4 meters per second.`
+            : `Winds unbalanced. Adjust the tower angles until the readings are within 0.4 meters per second.`;
+          previousBalancedState = balanced;
+        }
+
+        windTowers.forEach((tower, index) => {
+          const reading = readings[index];
+          tower.reading = reading;
+          tower.card.dataset.state = state;
+          tower.card.querySelector(".gauge-heading span:last-child").textContent = balanced ? "BALANCED" : "UNBALANCED";
+          tower.speedOutput.textContent = reading.toFixed(1);
+          tower.speedMeter.setAttribute("aria-valuenow", reading.toFixed(1));
+          tower.meterFill.style.setProperty("--meter-level", (reading / 20).toFixed(3));
+        });
+
+        return readings;
+      }
+
+      function renderTowerGauges() {
+        towerGaugeList.innerHTML = windTowers.map((tower, index) => `
+          <article class="tower-gauge" data-state="unbalanced">
+            <div class="gauge-heading"><span>Tower 0${index + 1}</span><span>UNBALANCED</span></div>
+            <div class="gauge-reading">
+              <output class="gauge-speed">00.0</output>
+              <span class="gauge-unit">M/S</span>
+            </div>
+            <div class="gauge-track" role="meter" aria-label="${tower.name} wind speed" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
+              <div class="gauge-fill"></div>
+            </div>
+            <label class="gauge-controls">
+              <span class="gauge-angle">HEADING <output>${String(tower.heading).padStart(3, "0")}°</output></span>
+              <input class="gauge-slider" type="range" min="0" max="345" step="15" value="${tower.heading}" aria-label="${tower.name} angle">
+            </label>
+          </article>`).join("");
+
+        windTowers.forEach((tower, index) => {
+          const card = towerGaugeList.children[index];
+          tower.card = card;
+          tower.speedOutput = card.querySelector(".gauge-speed");
+          tower.speedMeter = card.querySelector(".gauge-track");
+          tower.meterFill = card.querySelector(".gauge-fill");
+          tower.angleOutput = card.querySelector(".gauge-angle output");
+          tower.angleSlider = card.querySelector(".gauge-slider");
+          tower.angleSlider.addEventListener("input", () => {
+            tower.heading = Number(tower.angleSlider.value);
+            tower.angleOutput.textContent = `${String(tower.heading).padStart(3, "0")}°`;
+            updateTowerGauges(performance.now());
+            if (reducedMotion) renderStatic();
+          });
+        });
       }
 
       function roundedRect(x, y, w, h, r) {
@@ -768,55 +992,6 @@
         context.beginPath();
         context.arc(x, y + radius * .52, radius * .43, 0, Math.PI * 2);
         context.fill();
-        context.restore();
-      }
-
-      function drawWindTower(x, y, radius, time, opacity = .48) {
-        context.save();
-        context.globalAlpha = opacity;
-        context.strokeStyle = "#776b5b";
-        context.lineWidth = Math.max(2, radius * .075);
-        context.beginPath();
-        context.moveTo(x, y + radius * .14);
-        context.lineTo(x, height * .79);
-        context.moveTo(x, y + radius * .18);
-        context.lineTo(x - radius * .47, height * .79);
-        context.moveTo(x, y + radius * .18);
-        context.lineTo(x + radius * .47, height * .79);
-        context.moveTo(x - radius * .28, height * .56);
-        context.lineTo(x + radius * .28, height * .56);
-        context.moveTo(x - radius * .19, height * .68);
-        context.lineTo(x + radius * .19, height * .68);
-        context.stroke();
-
-        context.strokeStyle = "rgba(208, 160, 108, .52)";
-        context.lineWidth = Math.max(1, radius * .018);
-        context.beginPath();
-        context.arc(x, y, radius * 1.13, 0, Math.PI * 2);
-        context.stroke();
-
-        context.save();
-        context.translate(x, y);
-        context.rotate(reducedMotion ? .2 : time * .00018);
-        for (let i = 0; i < 3; i++) {
-          context.rotate((Math.PI * 2) / 3);
-          context.fillStyle = "#554a3e";
-          context.strokeStyle = "rgba(214, 171, 124, .72)";
-          context.lineWidth = Math.max(1, radius * .025);
-          context.beginPath();
-          context.moveTo(0, -radius * .13);
-          context.lineTo(radius * .16, -radius * .78);
-          context.quadraticCurveTo(radius * .3, -radius * .83, radius * .27, -radius * .68);
-          context.lineTo(radius * .12, radius * .12);
-          context.closePath();
-          context.fill();
-          context.stroke();
-        }
-        context.fillStyle = "#d49b62";
-        context.beginPath();
-        context.arc(0, 0, radius * .1, 0, Math.PI * 2);
-        context.fill();
-        context.restore();
         context.restore();
       }
 
@@ -1032,9 +1207,9 @@
         context.restore();
       }
 
-      function drawMachine(x, y, radius) {
-        const rotation = rotorAngle;
-        const speed = Math.min(1, Math.abs(rotorVelocity) / 4.5);
+      function drawMachine(x, y, radius, heading, spin, highlighted = false) {
+        const rotation = heading * Math.PI / 180 + spin;
+        const speed = highlighted ? Math.min(1, Math.abs(rotorVelocity) / 4.5) : .35;
         context.save();
 
         const halo = context.createRadialGradient(x, y, radius * .25, x, y, radius * 1.7);
@@ -1085,12 +1260,13 @@
           context.stroke();
         }
 
-        if (speed > .015 || rotorFlash > .01) {
+        if (speed > .015 || highlighted && rotorFlash > .01) {
           const sweep = Math.max(.12, speed * Math.PI * 1.6);
-          context.strokeStyle = `rgba(255, 162, 86, ${.35 + speed * .6 + rotorFlash * .25})`;
+          const flash = highlighted ? rotorFlash : 0;
+          context.strokeStyle = `rgba(255, 162, 86, ${.35 + speed * .6 + flash * .25})`;
           context.lineWidth = Math.max(2, radius * .025);
           context.shadowColor = "#ff783c";
-          context.shadowBlur = 12 + rotorFlash * 16;
+          context.shadowBlur = 12 + flash * 16;
           context.beginPath();
           context.arc(x, y, radius * 1.14, -Math.PI / 2, -Math.PI / 2 + Math.sign(rotorVelocity || 1) * sweep, rotorVelocity < 0);
           context.stroke();
@@ -1148,10 +1324,11 @@
         const markerAngle = rotation + Math.PI / 6;
         const markerX = x + Math.cos(markerAngle) * radius * 1.05;
         const markerY = y + Math.sin(markerAngle) * radius * 1.05;
-        context.strokeStyle = `rgba(255, 190, 119, ${.58 + speed * .38 + rotorFlash * .2})`;
+        const flash = highlighted ? rotorFlash : 0;
+        context.strokeStyle = `rgba(255, 190, 119, ${.58 + speed * .25 + flash * .2})`;
         context.lineWidth = Math.max(3, radius * .028);
         context.shadowColor = "#ff8b43";
-        context.shadowBlur = 7 + rotorFlash * 12;
+        context.shadowBlur = 7 + flash * 12;
         context.beginPath();
         context.arc(x, y, radius * 1.05, markerAngle - .055, markerAngle + .055);
         context.stroke();
@@ -1241,6 +1418,10 @@
         const delta = Math.min(42, time - (draw.lastTime || time));
         draw.lastTime = time;
         updateRotor(time, delta);
+        if (time >= nextGaugeUpdateAt) {
+          updateTowerGauges(time);
+          nextGaugeUpdateAt = time + 100;
+        }
         context.clearRect(0, 0, width, height);
 
         const wall = context.createLinearGradient(0, 0, 0, height);
@@ -1273,14 +1454,21 @@
         drawFurnace(width * .14, height * .68, furnaceScale * .85, time);
         drawFurnace(width * .91, height * .65, furnaceScale * .73, time);
         drawSmoke(time);
-        drawWindTower(width * .49, height * .47, Math.min(width * .082, height * .105), time, .38);
         drawFloor();
         drawSlag(time);
         drawCatwalk();
 
         const compact = width < 700;
         const machineRadius = Math.min(width * (compact ? .3 : .17), height * (compact ? .2 : .255));
-        drawMachine(width * (compact ? .84 : .73), height * .52, machineRadius);
+        const machineX = width * (compact ? .84 : .73);
+        const spin = reducedMotion ? 0 : rotorAngle;
+        const towerPositions = compact
+          ? [{ x: .49, y: .47, radius: Math.min(width * .14, height * .1) }, { x: .94, y: .47, radius: Math.min(width * .12, height * .09) }]
+          : [{ x: .49, y: .47, radius: Math.min(width * .075, height * .12) }, { x: .94, y: .47, radius: Math.min(width * .07, height * .11) }];
+
+        drawMachine(width * towerPositions[0].x, height * towerPositions[0].y, towerPositions[0].radius, windTowers[0].heading, reducedMotion ? 0 : time * (.00015 + windTowers[0].reading * .000018));
+        drawMachine(width * towerPositions[1].x, height * towerPositions[1].y, towerPositions[1].radius, windTowers[2].heading, reducedMotion ? 0 : time * (.00015 + windTowers[2].reading * .000018));
+        drawMachine(machineX, height * .52, machineRadius, windTowers[1].heading, spin, true);
         drawParticles(time, delta);
 
         if (!reducedMotion) raf = requestAnimationFrame(draw);
@@ -1325,6 +1513,7 @@
               <li><b>02</b><span>Keep the furnace breathing; let molten heat guide your path.</span></li>
               <li><b>03</b><span>Explore each sector to uncover the old foundry's secrets.</span></li>
               <li><b>04</b><span>Click the rotor or focus it and use Left/Right or A/D. Space adds a stronger gust.</span></li>
+              <li><b>05</b><span>Adjust each tower's heading slider until all three wind speeds match. Green gauges mean the foundry is balanced.</span></li>
             </ol>
             <div class="dialog-actions"><button class="dialog-button primary" type="button" data-dialog-action="close">Understood</button></div>`,
           settings: `
@@ -1450,6 +1639,7 @@
       });
 
       scene.classList.toggle("reduced-motion", reducedMotion);
+      renderTowerGauges();
       resize();
       renderStatic();
       if (!reducedMotion) raf = requestAnimationFrame(draw);
