@@ -32,8 +32,11 @@ embers drift. Follow the gravity and cooling indicators, then align all five
 gauges before the next phase. The shift completes when all readings are within
 0.5 m/s of the current target and balanced with one another. Reduced-motion
 mode advances gravity changes without animation.
-There is currently no lose or timeout state; the 24-second gravity phases
-continue cycling until the shift is balanced.
+Level 1 has a three-minute countdown (including its guided tutorial); Level 2
+has two minutes. The HUD warns at 30 and 10 seconds. When time expires, the
+game freezes the attempt and shows its score, aligned objectives, and actions.
+Timed-out attempts receive no completion or efficiency bonuses and cannot
+replace a saved best. Choose Retry or Return to foundry from the result panel.
 
 Scores award 100 points per node within its target tolerance and up to 100
 accuracy points based on average target deviation. Completing a level adds

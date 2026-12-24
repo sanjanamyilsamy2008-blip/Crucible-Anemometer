@@ -117,6 +117,12 @@
     .shift-copy { display: grid; gap: 4px; text-align: right; }
     .rotor-metrics { color: #a99b89; font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
     .rotor-metrics strong { color: var(--gold); font-weight: 600; }
+    .level-timer { color: #c7bcae; font-size: 8px; font-variant-numeric: tabular-nums; letter-spacing: .14em; white-space: nowrap; }
+    .level-timer[data-state="warning"] { color: #ffd17b; text-shadow: 0 0 12px rgba(255, 192, 92, .8); animation: timer-warning-pulse 1s ease-in-out infinite; }
+    .level-timer[data-state="critical"] { color: #ff765d; text-shadow: 0 0 15px rgba(255, 75, 52, .95); animation: timer-critical-pulse .45s ease-in-out infinite; }
+    .level-timer[data-state="expired"] { color: #ff765d; }
+    .scene.reduced-motion .level-timer[data-state="warning"],
+    .scene.reduced-motion .level-timer[data-state="critical"] { animation: none; }
     .performance-metrics { display: grid; grid-template-columns: max-content max-content; justify-content: end; gap: 2px 9px; color: #a99b89; font-size: 8px; letter-spacing: .1em; white-space: nowrap; }
     .performance-metrics strong { color: var(--gold); font-size: 9px; font-variant-numeric: tabular-nums; }
     .performance-metrics small { color: #a99b89; font-size: 7px; }
@@ -759,6 +765,10 @@
     .toggle input:focus-visible + .toggle-track { outline: 2px solid var(--gold); outline-offset: 3px; }
 
     .dialog-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 23px; }
+    .timeout-result { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 15px 0; }
+    .timeout-result div { display: grid; gap: 4px; padding: 10px; border: 1px solid rgba(255, 192, 130, .18); background: rgba(10, 10, 9, .32); }
+    .timeout-result span { color: #a99c8c; font-size: 8px; font-weight: 650; letter-spacing: .1em; text-transform: uppercase; }
+    .timeout-result strong { color: #ffd09a; font: 500 18px Georgia, serif; font-variant-numeric: tabular-nums; }
     .dialog-button { min-height: 42px; padding: 0 16px; border: 1px solid rgba(255, 255, 255, .16); border-radius: 3px; color: #ddd4c8; background: transparent; cursor: pointer; font-size: 11px; }
     .dialog-button:hover { border-color: rgba(255, 255, 255, .42); }
     .dialog-button.primary { border-color: transparent; color: #24150e; background: linear-gradient(105deg, #ffc17d, #f68b4c); font-weight: 700; }
@@ -772,6 +782,12 @@
     @keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
     @keyframes pulse { 50% { opacity: .55; box-shadow: 0 0 5px #ff642e; } }
     @keyframes arrow-flow { to { stroke-dashoffset: -28; } }
+    @keyframes timer-warning-pulse { 50% { opacity: .62; text-shadow: 0 0 4px rgba(255, 192, 92, .45); } }
+    @keyframes timer-critical-pulse { 50% { opacity: .45; text-shadow: 0 0 3px rgba(255, 75, 52, .5); } }
+    @media (prefers-reduced-motion: reduce) {
+      .level-timer[data-state="warning"],
+      .level-timer[data-state="critical"] { animation: none; }
+    }
 
     @media (min-width: 701px) and (max-height: 850px) {
       .topbar { padding-top: 22px; padding-bottom: 22px; }
@@ -847,6 +863,7 @@
       .performance-metrics strong { font-size: 8px; }
       .performance-metrics small,
       .performance-progress { font-size: 6px !important; }
+      .level-timer { font-size: 7px; }
       h1 { font-size: 53px; }
       .intro { font-size: 13px; }
       .edition { display: none; }
@@ -912,6 +929,7 @@
       <div class="tower-list" id="tower-gauges"></div>
     </section>
     <span class="sr-only" id="tower-announcer" aria-live="polite"></span>
+    <span class="sr-only" id="timer-announcer" aria-live="polite"></span>
     <details class="control-guide" id="control-guide">
       <summary>Controls</summary>
       <section class="control-guide-panel" aria-labelledby="control-guide-title">
@@ -978,6 +996,7 @@
         <span class="shift-copy">
           <span id="shift-title">SHIFT 01 &nbsp;·&nbsp; IGNITION</span>
           <span class="rotor-metrics" aria-hidden="true">ROTOR <strong id="rotor-speed">04.8</strong> RPM <strong id="rotor-direction">↻</strong> · <strong id="rotor-angle">000°</strong></span>
+          <span class="level-timer" id="level-timer" data-state="idle" role="timer" aria-label="Level timer not started">TIME --:--</span>
           <span class="performance-metrics" role="group" aria-label="Level score and best performance">
             <span>SCORE <strong id="score-current">0</strong></span>
             <span><span id="score-best-label">BEST</span> <strong id="score-best">—</strong><small id="score-best-actions"></small></span>
@@ -1008,7 +1027,7 @@
       <section class="level-objective" id="level-objective" data-complete="false" aria-labelledby="level-title" hidden>
         <p class="level-objective-kicker">Level 02 &nbsp;·&nbsp; Advanced calibration</p>
         <h2 id="level-title" tabindex="-1">Ashfall <span>Gallery</span></h2>
-        <p class="level-objective-copy">Align five wind nodes to one target. Every fifth control action rotates gravity 90° clockwise.</p>
+        <p class="level-objective-copy">Align five wind nodes to one target in two minutes. Every fifth control action rotates gravity 90° clockwise.</p>
         <div class="level-target"><span>SHARED WIND TARGET</span><strong id="level-target">11.5 M/S</strong></div>
         <p class="level-hint">Rotor gusts and heading changes count as actions. Follow the arrow as gravity turns; cooling slag deflects marked nodes.</p>
         <p class="level-progress" id="level-progress" aria-live="polite">Calibrate all five nodes to begin the shift.</p>
@@ -1065,6 +1084,8 @@
       const scoreBestOutput = document.querySelector("#score-best");
       const scoreBestActions = document.querySelector("#score-best-actions");
       const scoreProgressOutput = document.querySelector("#score-progress");
+      const levelTimerDisplay = document.querySelector("#level-timer");
+      const timerAnnouncer = document.querySelector("#timer-announcer");
       const tutorialWash = document.querySelector("#tutorial-wash");
       const tutorialSpotlight = document.querySelector("#tutorial-spotlight");
       const tutorialArrow = document.querySelector("#tutorial-arrow");
@@ -1222,6 +1243,12 @@
       let scoreStorageAvailable = true;
       let bestPerformanceByLevel = { 1: null, 2: null };
       const scoreStorageKey = "crucible-anemometer-best-performance-v1";
+      const levelTimeLimits = { 1: 180, 2: 120 };
+      let levelTimerInterval = 0;
+      let levelTimerEndsAt = 0;
+      let timerLastDisplayedSecond = null;
+      let timerWarningLevel = 0;
+      let levelTimedOut = false;
       const gravityRotationDuration = 800;
       const gravityDirections = ["DOWN", "LEFT", "UP", "RIGHT"];
 
@@ -1391,6 +1418,7 @@
       }
 
       function recordGravityAction(actionType = "heading") {
+        if (levelTimedOut) return;
         if (actionType === "heading") headingChangePending = false;
         if (finalizedScore !== null || (activeLevel === 1 && !levelOneRunStarted)) return;
         if (actionType === "heading" || activeLevel === 2) levelActionCount += 1;
@@ -1537,9 +1565,80 @@
         return activeLevel === 2 ? levelTwoComplete : levelOneComplete;
       }
 
+      function stopLevelTimer() {
+        if (levelTimerInterval) {
+          window.clearInterval(levelTimerInterval);
+          levelTimerInterval = 0;
+        }
+      }
+
+      function startLevelTimer(level) {
+        stopLevelTimer();
+        levelTimedOut = false;
+        timerWarningLevel = 0;
+        timerLastDisplayedSecond = null;
+        timerAnnouncer.textContent = "";
+        levelTimerEndsAt = performance.now() + levelTimeLimits[level] * 1000;
+        levelTimerDisplay.dataset.state = "normal";
+        levelTimerInterval = window.setInterval(() => updateLevelTimer(performance.now()), 250);
+        updateLevelTimer(performance.now());
+      }
+
+      function updateLevelTimer(now) {
+        if (levelTimedOut || isActiveLevelComplete()) {
+          stopLevelTimer();
+          return;
+        }
+
+        const remainingSeconds = Math.max(0, Math.ceil((levelTimerEndsAt - now) / 1000));
+        const minutes = Math.floor(remainingSeconds / 60);
+        const seconds = remainingSeconds % 60;
+        levelTimerDisplay.textContent = `TIME ${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+        levelTimerDisplay.setAttribute("aria-label", `${minutes} minutes ${seconds} seconds remaining`);
+
+        const warningLevel = remainingSeconds <= 10 ? 2 : remainingSeconds <= 30 ? 1 : 0;
+        levelTimerDisplay.dataset.state = warningLevel === 2 ? "critical" : warningLevel === 1 ? "warning" : "normal";
+        if (warningLevel > timerWarningLevel && (warningLevel === 1 || warningLevel === 2)) {
+          timerAnnouncer.textContent = warningLevel === 2
+            ? "Critical warning. Ten seconds remain."
+            : "Warning. Thirty seconds remain.";
+          timerWarningLevel = warningLevel;
+        }
+
+        if (remainingSeconds !== timerLastDisplayedSecond) {
+          timerLastDisplayedSecond = remainingSeconds;
+          if (remainingSeconds === 0) expireLevelTimer();
+        }
+      }
+
+      function expireLevelTimer() {
+        if (levelTimedOut || isActiveLevelComplete()) {
+          stopLevelTimer();
+          return;
+        }
+
+        levelTimedOut = true;
+        stopLevelTimer();
+        syncGravityTimer();
+        levelTimerDisplay.dataset.state = "expired";
+        levelTimerDisplay.setAttribute("aria-label", "Time expired");
+        timerAnnouncer.textContent = "Time expired. Your attempt is complete.";
+        performanceFinalizationScheduled = false;
+        headingChangePending = false;
+        const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
+        const tolerance = activeLevel === 2 ? .5 : .4;
+        const readings = windTowers.map(tower => tower.reading);
+        const metrics = calculateScoreMetrics(readings, target, tolerance);
+        finalizedObjectives = metrics.objectives;
+        finalizedScore = metrics.objectivePoints + metrics.accuracy;
+        updatePerformanceDisplay(readings, target, tolerance);
+        if (tutorialActive) closeTutorial();
+        renderDialog("timeout");
+      }
+
       function finalizeLevelPerformance() {
         performanceFinalizationScheduled = false;
-        if (finalizedScore !== null || !isActiveLevelComplete() || headingChangePending) return;
+        if (levelTimedOut || finalizedScore !== null || !isActiveLevelComplete() || headingChangePending) return;
 
         const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
         const tolerance = activeLevel === 2 ? .5 : .4;
@@ -1588,7 +1687,7 @@
       }
 
       function updateGravityCycle(time) {
-        if (activeLevel !== 2) return;
+        if (activeLevel !== 2 || levelTimedOut) return;
         const elapsed = Math.max(0, time - gravityCycleStart);
         const nextIndex = levelTwoComplete
           ? gravityProfileIndex
@@ -1619,6 +1718,7 @@
       }
 
       function updateTowerGauges(time) {
+        if (levelTimedOut) return;
         const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
         const tolerance = activeLevel === 2 ? .5 : .4;
         const readings = windTowers.map((tower, index) => {
@@ -1680,6 +1780,7 @@
           levelOneComplete = true;
         }
 
+        if (isActiveLevelComplete()) stopLevelTimer();
         updatePerformance(readings, target, tolerance);
         updateTutorialProgress();
         return readings;
@@ -1757,7 +1858,7 @@
           clearInterval(gravityTimer);
           gravityTimer = 0;
         }
-        if (activeLevel === 2 && reducedMotion) {
+        if (activeLevel === 2 && reducedMotion && !levelTimedOut) {
           gravityTimer = window.setInterval(() => {
             const time = performance.now();
             updateGravityRotation(time);
@@ -1769,6 +1870,7 @@
       }
 
       function enterLevelTwo() {
+        stopLevelTimer();
         activeLevel = 2;
         resetPerformanceRun();
         scene.dataset.level = "2";
@@ -1797,9 +1899,16 @@
         nextGaugeUpdateAt = 0;
         renderStatic();
         syncGravityTimer();
+        startLevelTimer(2);
       }
 
       function returnToFoundry() {
+        stopLevelTimer();
+        levelTimedOut = false;
+        levelTimerDisplay.textContent = "TIME --:--";
+        levelTimerDisplay.dataset.state = "idle";
+        levelTimerDisplay.setAttribute("aria-label", "Level timer not started");
+        timerAnnouncer.textContent = "";
         activeLevel = 1;
         levelOneRunStarted = false;
         levelOneComplete = false;
@@ -1907,8 +2016,8 @@
         if (moveFocus) (tutorialNext.disabled ? tutorialTitle : tutorialNext).focus();
       }
 
-      function startTutorial() {
-        tutorialReturnFocus = document.activeElement;
+      function resetLevelOneRun() {
+        activeLevel = 1;
         windTowers = levelOneTowers.map(tower => ({ ...tower }));
         levelOneRunStarted = true;
         levelOneComplete = false;
@@ -1916,7 +2025,25 @@
         previousBalancedState = null;
         renderTowerGauges();
         nextGaugeUpdateAt = 0;
+        updateTowerGauges(performance.now());
         renderStatic();
+        startLevelTimer(1);
+      }
+
+      function restartTimedOutLevel() {
+        const retryLevel = activeLevel;
+        backdrop.dataset.locked = "false";
+        closeDialog();
+        if (retryLevel === 2) {
+          enterLevelTwo();
+          return;
+        }
+        resetLevelOneRun();
+      }
+
+      function startTutorial() {
+        tutorialReturnFocus = document.activeElement;
+        resetLevelOneRun();
         tutorialActive = true;
         showTutorialStep(0, true);
       }
@@ -2775,7 +2902,7 @@
           start: `
             <p class="dialog-kicker">The Emberworks &nbsp;·&nbsp; Shift ${selectedLevel === 1 ? "02" : "01"}</p>
             <h2 id="dialog-title">${level.name}</h2>
-            <p class="dialog-copy" id="dialog-copy">${selectedLevel === 1 ? "Five wind nodes face shifting gravity and cooling slag. Balance every reading before the next phase changes the drafts." : "The bellows are primed, the furnace is lit, and the wind engines are turning. Your first shift starts here. Ready to enter the foundry?"}</p>
+            <p class="dialog-copy" id="dialog-copy">${selectedLevel === 1 ? "Five wind nodes face shifting gravity and cooling slag. Balance every reading before the next phase changes the drafts. You have two minutes." : "The bellows are primed, the furnace is lit, and the wind engines are turning. Your first shift starts here. Balance the three towers within three minutes."}</p>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Not yet</button>
               <button class="dialog-button primary" type="button" data-dialog-action="launch">${selectedLevel === 1 ? "Enter Ashfall &nbsp; →" : "Begin Level 1 tutorial &nbsp; →"}</button>
@@ -2804,6 +2931,7 @@
               <li><b>04</b><span>Click or drag the rotor, use its on-screen spin buttons, or focus it and use the arrow keys or W/A/S/D. Space adds a strong gust; Shift+Space sends it counterclockwise.</span></li>
               <li><b>05</b><span>Adjust each tower's heading slider with a mouse, arrow keys, or W/A/S/D. Green gauges mean the foundry is balanced.</span></li>
               <li><b>06</b><span>Earn 100 points for each aligned node and up to 100 for accuracy. Completing a level adds 250 points plus an efficiency bonus starting at 500, reduced by 25 per action. Level 1 counts heading changes; Level 2 also counts rotor gusts. Best scores are saved separately for each level.</span></li>
+              <li><b>07</b><span>Level 1 has three minutes; Level 2 has two. The timer warns at 30 and 10 seconds. If time expires, your attempt score is shown without completion bonuses; retry or return to the foundry.</span></li>
             </ol>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Understood</button>
@@ -2838,18 +2966,37 @@
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Stay here</button>
               <button class="dialog-button primary" type="button" data-dialog-action="confirm-exit">I understand</button>
+            </div>`,
+          timeout: `
+            <p class="dialog-kicker">Shift ${String(activeLevel).padStart(2, "0")} &nbsp;·&nbsp; Time expired</p>
+            <h2 id="dialog-title">The furnace cools</h2>
+            <p class="dialog-copy" id="dialog-copy">Your countdown has ended. This attempt earns no completion or efficiency bonus, and your best completed score remains unchanged.</p>
+            <div class="timeout-result" aria-label="Timed-out attempt results">
+              <div><span>Attempt score</span><strong>${finalizedScore.toLocaleString()}</strong></div>
+              <div><span>Objectives aligned</span><strong>${finalizedObjectives}/${windTowers.length}</strong></div>
+              <div><span>Actions</span><strong>${levelActionCount}</strong></div>
+              <div><span>Best completed</span><strong>${bestPerformanceByLevel[activeLevel] ? bestPerformanceByLevel[activeLevel].score.toLocaleString() : "—"}</strong></div>
+            </div>
+            <div class="dialog-actions">
+              <button class="dialog-button" type="button" data-dialog-action="return-foundry">Return to foundry</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="retry">Retry level &nbsp; →</button>
             </div>`
         };
 
         dialogContent.innerHTML = templates[kind];
+        const locked = kind === "timeout";
+        backdrop.dataset.locked = String(locked);
+        closeButton.hidden = locked;
         const audioStatus = dialogContent.querySelector(".audio-status");
         if (audioStatus && audioStatusMessage) audioStatus.textContent = audioStatusMessage;
         backdrop.hidden = false;
         lastFocused = document.activeElement;
-        closeButton.focus();
+        if (locked) dialogContent.querySelector('[data-dialog-action="retry"]').focus();
+        else closeButton.focus();
       }
 
       function closeDialog() {
+        if (backdrop.dataset.locked === "true") return;
         backdrop.hidden = true;
         if (lastFocused && typeof lastFocused.focus === "function") lastFocused.focus();
       }
@@ -2975,6 +3122,16 @@
 
         const action = event.target.closest("[data-dialog-action]")?.dataset.dialogAction;
         if (!action) return;
+        if (action === "retry") {
+          restartTimedOutLevel();
+          return;
+        }
+        if (action === "return-foundry") {
+          backdrop.dataset.locked = "false";
+          backdrop.hidden = true;
+          returnToFoundry();
+          return;
+        }
         if (action === "close" || action === "confirm-exit") closeDialog();
         if (action === "launch") {
           closeDialog();
@@ -3027,7 +3184,8 @@
         }
         if (event.key === "Escape" && !backdrop.hidden) closeDialog();
         if (event.key === "Tab" && !backdrop.hidden) {
-          const focusable = [...backdrop.querySelectorAll("button:not(:disabled), input:not(:disabled)")];
+          const focusable = [...backdrop.querySelectorAll("button:not(:disabled), input:not(:disabled)")]
+            .filter(element => !element.hidden && element.getClientRects().length > 0);
           const first = focusable[0];
           const last = focusable[focusable.length - 1];
           if (event.shiftKey && document.activeElement === first) {
