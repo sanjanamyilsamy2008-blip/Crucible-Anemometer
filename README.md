@@ -10,6 +10,9 @@ Settings and Exit each have their own menu panel.
 
 The cup anemometer spins with wind-driven inertia. Click the rotor, or focus it
 and use Left/Right or A/D to change direction; Space adds a stronger gust.
+The foundry backdrop adds drifting ember streaks, molten highlights and sparks.
+Background ambience and synthesized rotor, control, and heading sounds are
+available in Settings; audio starts after the first user interaction.
 
 Each of the three tower gauges reports its own live wind speed. Adjust a
 tower's heading with its slider or the keyboard until all three readings are
@@ -28,5 +31,5 @@ gauges before the next phase. The shift completes when all readings are within
 mode advances gravity changes without animation.
 
 The repository does not yet include a game engine or gameplay code, so the
-menu is implemented in plain HTML, CSS, and Canvas without external assets or
-dependencies.
+menu is implemented in plain HTML, CSS, Canvas, and browser-generated audio
+without external assets or dependencies.

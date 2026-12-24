@@ -45,6 +45,7 @@
       inset: 0;
       width: 100%;
       height: 100%;
+      pointer-events: none;
     }
 
     .scene::before,
@@ -670,6 +671,7 @@
     .setting-row { display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 15px 0; border-top: 1px solid rgba(255, 255, 255, .1); }
     .setting-label strong { display: block; font-size: 13px; font-weight: 500; }
     .setting-label span { display: block; margin-top: 5px; color: #9f978b; font-size: 11px; }
+    .audio-status { margin: 12px 0 0; color: #ffb17c; font-size: 10px; line-height: 1.5; }
 
     .toggle { position: relative; width: 42px; height: 24px; flex: 0 0 auto; }
     .toggle input { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -1050,6 +1052,14 @@
       let activeLevel = 1;
       let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let embersEnabled = true;
+      let musicEnabled = true;
+      let soundEffectsEnabled = true;
+      let audioContext = null;
+      let musicBus = null;
+      let effectsBus = null;
+      let musicNoteIndex = 0;
+      let lastSliderSoundAt = 0;
+      let audioStatusMessage = "";
       let width = 0;
       let height = 0;
       let pixelRatio = 1;
@@ -1089,15 +1099,123 @@
         canvas.width = Math.round(width * pixelRatio);
         canvas.height = Math.round(height * pixelRatio);
         context.setTransform(pixelRatio, 0, 0, pixelRatio, 0, 0);
-        particles = Array.from({ length: Math.min(90, Math.round(width * height / 12500)) }, () => ({
+        particles = Array.from({ length: Math.min(125, Math.round(width * height / 9500)) }, () => ({
           x: Math.random() * width,
           y: Math.random() * height,
           rise: .25 + Math.random() * .9,
           drift: (Math.random() - .5) * .32,
           radius: .6 + Math.random() * 1.7,
           alpha: .22 + Math.random() * .58,
-          phase: Math.random() * Math.PI * 2
+          phase: Math.random() * Math.PI * 2,
+          streak: 2 + Math.random() * 5
         }));
+      }
+
+      function reportAudioStatus(message) {
+        audioStatusMessage = message;
+        const status = dialogContent.querySelector(".audio-status");
+        if (status) status.textContent = message;
+      }
+
+      function updateAudioMix() {
+        if (!audioContext) return;
+        const now = audioContext.currentTime;
+        musicBus.gain.cancelScheduledValues(now);
+        effectsBus.gain.cancelScheduledValues(now);
+        musicBus.gain.setTargetAtTime(musicEnabled ? .38 : 0, now, .18);
+        effectsBus.gain.setTargetAtTime(soundEffectsEnabled ? .72 : 0, now, .025);
+      }
+
+      function scheduleMusicNote() {
+        if (!audioContext || !musicEnabled || audioContext.state !== "running") return;
+        const scale = [146.83, 174.61, 220, 261.63, 220, 174.61, 164.81, 130.81];
+        const frequency = scale[musicNoteIndex % scale.length];
+        musicNoteIndex += 1;
+        const now = audioContext.currentTime;
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        oscillator.type = "sine";
+        oscillator.frequency.setValueAtTime(frequency, now);
+        envelope.gain.setValueAtTime(.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(.055, now + .12);
+        envelope.gain.exponentialRampToValueAtTime(.0001, now + 2.6);
+        oscillator.connect(envelope);
+        envelope.connect(musicBus);
+        oscillator.start(now);
+        oscillator.stop(now + 2.7);
+      }
+
+      function initializeAudio() {
+        if (!audioContext) {
+          const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) {
+            reportAudioStatus("Audio is not supported by this browser.");
+            return false;
+          }
+          try {
+            audioContext = new AudioContextClass();
+            musicBus = audioContext.createGain();
+            effectsBus = audioContext.createGain();
+            const master = audioContext.createGain();
+            master.gain.value = .68;
+            musicBus.connect(master);
+            effectsBus.connect(master);
+            master.connect(audioContext.destination);
+
+            const drone = audioContext.createOscillator();
+            const droneGain = audioContext.createGain();
+            drone.type = "sine";
+            drone.frequency.value = 55;
+            droneGain.gain.value = .035;
+            drone.connect(droneGain);
+            droneGain.connect(musicBus);
+            drone.start();
+
+            const overtone = audioContext.createOscillator();
+            const overtoneGain = audioContext.createGain();
+            overtone.type = "sine";
+            overtone.frequency.value = 82.41;
+            overtoneGain.gain.value = .012;
+            overtone.connect(overtoneGain);
+            overtoneGain.connect(musicBus);
+            overtone.start();
+            updateAudioMix();
+            scheduleMusicNote();
+            window.setInterval(scheduleMusicNote, 1450);
+          } catch (error) {
+            audioContext = null;
+            reportAudioStatus(`Audio could not start: ${error.message}`);
+            return false;
+          }
+        }
+        if (audioContext.state === "suspended") {
+          audioContext.resume().then(() => {
+            updateAudioMix();
+            scheduleMusicNote();
+            reportAudioStatus("Audio ready.");
+          }, error => {
+            reportAudioStatus(`Audio could not start: ${error.message}`);
+          });
+        } else reportAudioStatus("Audio ready.");
+        return true;
+      }
+
+      function playSound(kind) {
+        if (!soundEffectsEnabled || !initializeAudio() || audioContext.state !== "running") return;
+        const now = audioContext.currentTime;
+        const isRotor = kind === "rotor";
+        const oscillator = audioContext.createOscillator();
+        const envelope = audioContext.createGain();
+        oscillator.type = isRotor ? "triangle" : "sine";
+        oscillator.frequency.setValueAtTime(kind === "adjust" ? 360 : isRotor ? 150 : 520, now);
+        if (isRotor) oscillator.frequency.exponentialRampToValueAtTime(620, now + .2);
+        envelope.gain.setValueAtTime(.0001, now);
+        envelope.gain.exponentialRampToValueAtTime(isRotor ? .09 : .045, now + .012);
+        envelope.gain.exponentialRampToValueAtTime(.0001, now + (isRotor ? .22 : .085));
+        oscillator.connect(envelope);
+        envelope.connect(effectsBus);
+        oscillator.start(now);
+        oscillator.stop(now + (isRotor ? .23 : .09));
       }
 
       function updateRotorReadout() {
@@ -1133,6 +1251,7 @@
         rotorFlash = 1;
         updateRotorReadout();
         rotorStatus.textContent = `${sign < 0 ? "Counterclockwise" : "Clockwise"} gust. Rotor at ${Math.round(Math.abs(rotorVelocity) * 60 / (Math.PI * 2))} RPM, ${rotorAngleOutput.textContent}.`;
+        playSound("rotor");
         recordGravityAction();
         if (reducedMotion) renderStatic();
       }
@@ -1322,6 +1441,11 @@
             tower.heading = Number(tower.angleSlider.value);
             tower.angleOutput.textContent = `${String(tower.heading).padStart(3, "0")}°`;
             updateTowerGauges(performance.now());
+            const now = performance.now();
+            if (now - lastSliderSoundAt > 90) {
+              playSound("adjust");
+              lastSliderSoundAt = now;
+            }
             if (reducedMotion) renderStatic();
           });
           tower.angleSlider.addEventListener("change", recordGravityAction);
@@ -1796,6 +1920,13 @@
         context.strokeStyle = "rgba(255, 224, 145, .56)";
         context.lineWidth = Math.max(2, height * .004);
         context.stroke();
+        context.setLineDash([Math.max(3, height * .012), Math.max(7, height * .028)]);
+        context.lineDashOffset = -(animationTime * .035) % 36;
+        context.strokeStyle = "rgba(255, 239, 169, .72)";
+        context.lineWidth = Math.max(1, height * .0025);
+        channel();
+        context.stroke();
+        context.setLineDash([]);
 
         for (let i = 0; i < 18; i++) {
           const progress = (animationTime * .000035 + i / 18) % 1;
@@ -1815,6 +1946,22 @@
           context.ellipse(point.x, point.y, radius * 1.5, radius * .58, 0, 0, Math.PI * 2);
           context.fill();
         }
+
+        for (let i = 0; i < 7; i++) {
+          const phase = animationTime * .0022 + i * 1.73;
+          const point = flowPoint((i * .157 + animationTime * .000012) % 1);
+          const lift = Math.max(0, Math.sin(phase));
+          const x = point.x + Math.cos(phase * .7) * height * .012;
+          const y = point.y - lift * height * .035;
+          const radius = Math.max(1, height * (.0015 + (i % 3) * .0007));
+          context.fillStyle = `rgba(255, 218, 125, ${.35 + lift * .6})`;
+          context.shadowColor = "#ff8c3e";
+          context.shadowBlur = 5 + lift * 9;
+          context.beginPath();
+          context.ellipse(x, y, radius * 1.5, radius, phase, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.shadowBlur = 0;
 
         for (let i = 0; i < 3; i++) {
           const progress = [.24, .59, .83][i];
@@ -2175,6 +2322,12 @@
           }
           const shimmer = .65 + Math.sin(time * .003 + particle.phase) * .35;
           context.fillStyle = `rgba(255, ${128 + Math.floor(shimmer * 70)}, 75, ${particle.alpha * shimmer})`;
+          context.strokeStyle = `rgba(255, 166, 91, ${particle.alpha * shimmer * .55})`;
+          context.lineWidth = Math.max(.5, particle.radius * .55);
+          context.beginPath();
+          context.moveTo(particle.x - particle.drift * particle.streak, particle.y + particle.rise * particle.streak);
+          context.lineTo(particle.x, particle.y);
+          context.stroke();
           context.beginPath();
           context.arc(particle.x, particle.y, particle.radius * shimmer, 0, Math.PI * 2);
           context.fill();
@@ -2352,6 +2505,15 @@
               <label class="toggle"><input type="checkbox" data-setting="embers" aria-label="Ember particles" ${embersEnabled ? "checked" : ""}><span class="toggle-track"></span></label>
             </div>
             <div class="setting-row">
+              <span class="setting-label"><strong>Background music</strong><span>Play a quiet, original foundry ambience</span></span>
+              <label class="toggle"><input type="checkbox" data-setting="music" aria-label="Background music" ${musicEnabled ? "checked" : ""}><span class="toggle-track"></span></label>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label"><strong>Sound effects</strong><span>Hear rotor gusts, controls, and heading changes</span></span>
+              <label class="toggle"><input type="checkbox" data-setting="sounds" aria-label="Sound effects" ${soundEffectsEnabled ? "checked" : ""}><span class="toggle-track"></span></label>
+            </div>
+            <p class="audio-status" role="status" aria-live="polite">Audio begins after your first interaction.</p>
+            <div class="setting-row">
               <span class="setting-label"><strong>Reduced motion</strong><span>Slow the machines and smoke</span></span>
               <label class="toggle"><input type="checkbox" data-setting="motion" aria-label="Reduced motion" ${reducedMotion ? "checked" : ""}><span class="toggle-track"></span></label>
             </div>
@@ -2367,6 +2529,8 @@
         };
 
         dialogContent.innerHTML = templates[kind];
+        const audioStatus = dialogContent.querySelector(".audio-status");
+        if (audioStatus && audioStatusMessage) audioStatus.textContent = audioStatusMessage;
         backdrop.hidden = false;
         lastFocused = document.activeElement;
         closeButton.focus();
@@ -2468,6 +2632,16 @@
       dialogContent.addEventListener("change", event => {
         const setting = event.target.dataset.setting;
         if (setting === "embers") embersEnabled = event.target.checked;
+        if (setting === "music") {
+          musicEnabled = event.target.checked;
+          if (musicEnabled) initializeAudio();
+          updateAudioMix();
+        }
+        if (setting === "sounds") {
+          soundEffectsEnabled = event.target.checked;
+          if (soundEffectsEnabled) initializeAudio();
+          updateAudioMix();
+        }
         if (setting === "motion") {
           reducedMotion = event.target.checked;
           scene.classList.toggle("reduced-motion", reducedMotion);
@@ -2479,6 +2653,12 @@
 
       closeButton.addEventListener("click", closeDialog);
       returnToMenu.addEventListener("click", returnToFoundry);
+      document.addEventListener("pointerdown", () => {
+        if (musicEnabled || soundEffectsEnabled) initializeAudio();
+      }, { once: true });
+      document.addEventListener("click", event => {
+        if (event.target.closest("button") && !event.target.closest("#rotor-control")) playSound("ui");
+      });
       backdrop.addEventListener("click", event => {
         if (event.target === backdrop) closeDialog();
       });
