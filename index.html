@@ -2972,7 +2972,7 @@
             <h2 id="dialog-title">The furnace cools</h2>
             <p class="dialog-copy" id="dialog-copy">Your countdown has ended. This attempt earns no completion or efficiency bonus, and your best completed score remains unchanged.</p>
             <div class="timeout-result" aria-label="Timed-out attempt results">
-              <div><span>Attempt score</span><strong>${finalizedScore.toLocaleString()}</strong></div>
+              <div><span>Attempt score</span><strong>${(finalizedScore ?? 0).toLocaleString()}</strong></div>
               <div><span>Objectives aligned</span><strong>${finalizedObjectives}/${windTowers.length}</strong></div>
               <div><span>Actions</span><strong>${levelActionCount}</strong></div>
               <div><span>Best completed</span><strong>${bestPerformanceByLevel[activeLevel] ? bestPerformanceByLevel[activeLevel].score.toLocaleString() : "—"}</strong></div>
