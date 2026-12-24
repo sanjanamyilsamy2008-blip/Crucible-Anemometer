@@ -29,6 +29,8 @@ embers drift. Follow the gravity and cooling indicators, then align all five
 gauges before the next phase. The shift completes when all readings are within
 0.5 m/s of the current target and balanced with one another. Reduced-motion
 mode advances gravity changes without animation.
+There is currently no lose or timeout state; the 24-second gravity phases
+continue cycling until the shift is balanced.
 
 The repository does not yet include a game engine or gameplay code, so the
 menu is implemented in plain HTML, CSS, Canvas, and browser-generated audio

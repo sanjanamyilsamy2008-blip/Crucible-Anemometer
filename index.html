@@ -1384,8 +1384,8 @@
           const reading = readings[index];
           tower.reading = reading;
           tower.card.dataset.state = state;
-          tower.card.querySelector(".gauge-heading span:last-child").textContent = balanced ? "BALANCED" : "UNBALANCED";
-          tower.card.querySelector(".gauge-target strong").textContent = target.toFixed(1);
+          tower.stateOutput.textContent = balanced ? "BALANCED" : "UNBALANCED";
+          tower.targetOutput.textContent = target.toFixed(1);
           tower.hazard.hidden = activeLevel !== 2 || !currentGravityProfile.coolingNodes.includes(index);
           tower.speedOutput.textContent = reading.toFixed(1);
           tower.speedMeter.setAttribute("aria-valuenow", reading.toFixed(1));
@@ -1432,6 +1432,8 @@
           const card = towerGaugeList.children[index];
           tower.card = card;
           tower.speedOutput = card.querySelector(".gauge-speed");
+          tower.stateOutput = card.querySelector(".gauge-heading span:last-child");
+          tower.targetOutput = card.querySelector(".gauge-target strong");
           tower.speedMeter = card.querySelector(".gauge-track");
           tower.meterFill = card.querySelector(".gauge-fill");
           tower.hazard = card.querySelector(".gauge-hazard");
@@ -2646,7 +2648,6 @@
           reducedMotion = event.target.checked;
           scene.classList.toggle("reduced-motion", reducedMotion);
           renderStatic();
-          if (!reducedMotion) raf = requestAnimationFrame(draw);
           syncGravityTimer();
         }
       });
@@ -2685,7 +2686,6 @@
       window.addEventListener("resize", () => {
         resize();
         renderStatic();
-        if (!reducedMotion) raf = requestAnimationFrame(draw);
         updateTutorialLayout();
       });
 
@@ -2693,7 +2693,6 @@
       renderTowerGauges();
       resize();
       renderStatic();
-      if (!reducedMotion) raf = requestAnimationFrame(draw);
     })();
   </script>
 </body>
