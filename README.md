@@ -13,9 +13,12 @@ the rotor to spin it; focus the rotor and use the arrow keys or W/A/S/D.
 Space adds a strong clockwise gust; Shift+Space adds one counterclockwise.
 The on-screen Controls guide includes spin buttons and tower-heading shortcuts;
 focused tower sliders also accept arrows or WASD to adjust headings in 15° steps.
-The foundry backdrop adds drifting ember streaks, molten highlights and sparks.
-Background ambience and synthesized rotor, control, and heading sounds are
-available in Settings; audio starts after the first user interaction.
+The foundry backdrop adds glowing embers, furnace sparks, rising chimney smoke,
+flickering layered flames, and molten-metal splashes. Particle pools are capped
+for compact screens, and smoke uses cached canvas sprites. The Foundry
+particles setting toggles airborne embers, sparks, and splashes. Background
+ambience and synthesized rotor, control, and heading sounds are available in
+Settings; audio starts after the first user interaction.
 
 Each of the three tower gauges reports its own live wind speed. Adjust a
 tower's heading with its slider or the keyboard until all three readings are

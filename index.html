@@ -2557,7 +2557,7 @@
       }
 
       function drawFurnace(x, y, scale, time) {
-        const glow = .82 + Math.sin(time * .0018 + x) * .12;
+        const glow = reducedMotion ? .82 : .82 + Math.sin(time * .0018 + x) * .12;
         context.save();
         context.translate(x, y);
         context.scale(scale, scale);
@@ -2613,16 +2613,26 @@
         context.save();
         roundedRect(-48, 7, 96, 68, 42);
         context.clip();
-        for (let flame = 0; flame < 4; flame++) {
-          const flameX = -35 + flame * 23;
-          const flick = reducedMotion ? .5 : Math.sin(time * .004 + flame * 2) * 5;
-          context.fillStyle = flame % 2 ? "rgba(255, 186, 78, .67)" : "rgba(255, 111, 39, .72)";
+        for (let flame = 0; flame < 5; flame++) {
+          const flameX = -37 + flame * 18;
+          const flick = reducedMotion ? 0 : Math.sin(time * .0035 + flame * 1.7 + x) * 7;
+          const tipY = 23 + (flame % 2) * 7 + flick;
+          context.fillStyle = flame % 2 ? "rgba(255, 190, 83, .72)" : "rgba(255, 105, 38, .76)";
           context.beginPath();
           context.moveTo(flameX - 11, 73);
-          context.quadraticCurveTo(flameX - 19, 46 + flick, flameX, 24 + flick);
+          context.quadraticCurveTo(flameX - 18, 46 + flick, flameX, tipY);
           context.quadraticCurveTo(flameX + 19, 48 - flick, flameX + 12, 73);
           context.closePath();
           context.fill();
+          if (flame === 2 || flame === 4) {
+            context.fillStyle = "rgba(255, 226, 132, .7)";
+            context.beginPath();
+            context.moveTo(flameX - 5, 70);
+            context.quadraticCurveTo(flameX - 9, 49 + flick * .5, flameX, tipY + 17);
+            context.quadraticCurveTo(flameX + 8, 51 - flick * .5, flameX + 6, 70);
+            context.closePath();
+            context.fill();
+          }
         }
         context.restore();
 
@@ -3017,11 +3027,12 @@
         const furnaceScale = Math.max(.66, Math.min(1, height / 790));
         drawFurnace(width * .14, height * .68, furnaceScale * .85, time);
         drawFurnace(width * .91, height * .65, furnaceScale * .73, time);
-        drawSmoke(time);
+        drawSmoke(time, delta);
         drawFloor();
         drawSlag(time);
         drawCoolingSlag(time);
         drawCatwalk();
+        drawMoltenSplashes(delta);
 
         const compact = width < 700;
         if (activeLevel === 2) {
@@ -3055,6 +3066,7 @@
           drawMachine(width * towerPositions[1].x, height * towerPositions[1].y, towerPositions[1].radius, windTowers[2].heading, reducedMotion ? 0 : time * (.00015 + windTowers[2].reading * .000018));
           drawMachine(machineX, height * .52, machineRadius, windTowers[1].heading, spin, true);
         }
+        drawSparks(time, delta);
         drawParticles(time, delta, gravityAngle);
 
         if (!reducedMotion) raf = requestAnimationFrame(draw);
@@ -3112,7 +3124,7 @@
             <h2 id="dialog-title">Settings</h2>
             <p class="dialog-copy" id="dialog-copy">Tune the foundry's atmosphere to suit your setup.</p>
             <div class="setting-row">
-              <span class="setting-label"><strong>Ember particles</strong><span>Show drifting sparks in the foundry</span></span>
+              <span class="setting-label"><strong>Foundry particles</strong><span>Show drifting embers, flying sparks, and molten splashes</span></span>
               <label class="toggle"><input type="checkbox" data-setting="embers" aria-label="Ember particles" ${embersEnabled ? "checked" : ""}><span class="toggle-track"></span></label>
             </div>
             <div class="setting-row">
@@ -3317,7 +3329,10 @@
 
       dialogContent.addEventListener("change", event => {
         const setting = event.target.dataset.setting;
-        if (setting === "embers") embersEnabled = event.target.checked;
+        if (setting === "embers") {
+          embersEnabled = event.target.checked;
+          renderStatic();
+        }
         if (setting === "music") {
           musicEnabled = event.target.checked;
           if (musicEnabled) initializeAudio();
