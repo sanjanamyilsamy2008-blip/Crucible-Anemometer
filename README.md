@@ -5,6 +5,7 @@ A self-contained, browser-ready main-menu prototype for the 2D foundry game.
 Open `index.html` in a modern browser to view the animated foundry and use the
 menu. Start Game opens the guided Level 1 tutorial; Instructions also links to
 the tutorial. Level Selection launches either Level 1 or the advanced Level 2.
+The molten-slag channel glows, flows, and cycles through cooling surface crusts.
 Settings and Exit each have their own menu panel.
 
 The cup anemometer spins with wind-driven inertia. Click the rotor, or focus it
