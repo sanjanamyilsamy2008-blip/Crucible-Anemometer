@@ -236,15 +236,31 @@
 
     .gravity-status {
       position: absolute;
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 7px;
       top: -48px;
       right: 2px;
+      max-width: min(82vw, 660px);
       color: #ffc982;
       font-size: 9px;
       font-weight: 700;
       letter-spacing: .14em;
       text-transform: uppercase;
-      white-space: nowrap;
+      text-align: right;
       text-shadow: 0 0 12px rgba(255, 156, 77, .55);
+    }
+
+    .gravity-status[hidden] { display: none; }
+
+    .gravity-indicator {
+      flex: 0 0 auto;
+      color: #ffd69f;
+      font-size: 17px;
+      line-height: 1;
+      text-shadow: 0 0 12px rgba(255, 156, 77, .8);
+      will-change: transform;
     }
 
     .gauge-hazard {
@@ -801,7 +817,10 @@
     <span class="sr-only" id="rotor-control-hint">Click to add a gust. Focus this control and use the left and right arrow keys or A and D to change direction. Space adds a stronger gust.</span>
     <span class="sr-only" id="rotor-status" aria-live="polite"></span>
     <section class="tower-dashboard" id="tower-dashboard" data-state="unbalanced" aria-label="Wind tower gauges. Adjust each heading until every wind reading is within 0.4 meters per second of the 11.5 meters per second target.">
-      <div class="gravity-status" id="gravity-status" hidden></div>
+      <div class="gravity-status" id="gravity-status" hidden>
+        <span class="gravity-indicator" id="gravity-indicator" aria-hidden="true">↓</span>
+        <span id="gravity-status-copy"></span>
+      </div>
       <div class="balance-status" id="balance-status">Winds unbalanced</div>
       <div class="tower-list" id="tower-gauges"></div>
     </section>
@@ -873,9 +892,9 @@
       <section class="level-objective" id="level-objective" data-complete="false" aria-labelledby="level-title" hidden>
         <p class="level-objective-kicker">Level 02 &nbsp;·&nbsp; Advanced calibration</p>
         <h2 id="level-title" tabindex="-1">Ashfall <span>Gallery</span></h2>
-        <p class="level-objective-copy">Align five wind nodes to one target. Gravity shifts the drafts each phase.</p>
+        <p class="level-objective-copy">Align five wind nodes to one target. Every fifth control action rotates gravity 90° clockwise.</p>
         <div class="level-target"><span>SHARED WIND TARGET</span><strong id="level-target">11.5 M/S</strong></div>
-        <p class="level-hint">Orange COOLING marks slag-deflected nodes. Re-tune them before gravity shifts.</p>
+        <p class="level-hint">Rotor gusts and heading changes count as actions. Follow the arrow as gravity turns; cooling slag deflects marked nodes.</p>
         <p class="level-progress" id="level-progress" aria-live="polite">Calibrate all five nodes to begin the shift.</p>
         <button class="menu-button" id="return-to-menu" type="button"><span class="button-label"><span class="button-icon" aria-hidden="true">←</span>Return to foundry</span></button>
       </section>
@@ -915,6 +934,8 @@
       const balanceStatus = document.querySelector("#balance-status");
       const towerAnnouncer = document.querySelector("#tower-announcer");
       const gravityStatus = document.querySelector("#gravity-status");
+      const gravityStatusCopy = document.querySelector("#gravity-status-copy");
+      const gravityIndicator = document.querySelector("#gravity-indicator");
       const shiftTitle = document.querySelector("#shift-title");
       const locationLabel = document.querySelector("#location-label");
       const mainMenu = document.querySelector("#main-menu");
@@ -1051,6 +1072,14 @@
       let gravityTimer = 0;
       let nextGravityUiUpdateAt = 0;
       let levelTwoComplete = false;
+      let gravityActionCount = 0;
+      let gravityRotationFrom = 0;
+      let gravityRotationTo = 0;
+      let gravityRotationStart = 0;
+      let gravityRotationAnimating = false;
+      let queuedGravityTurns = 0;
+      const gravityRotationDuration = 800;
+      const gravityDirections = ["DOWN", "LEFT", "UP", "RIGHT"];
 
       function resize() {
         const rect = scene.getBoundingClientRect();
@@ -1104,7 +1133,66 @@
         rotorFlash = 1;
         updateRotorReadout();
         rotorStatus.textContent = `${sign < 0 ? "Counterclockwise" : "Clockwise"} gust. Rotor at ${Math.round(Math.abs(rotorVelocity) * 60 / (Math.PI * 2))} RPM, ${rotorAngleOutput.textContent}.`;
+        recordGravityAction();
         if (reducedMotion) renderStatic();
+      }
+
+      function recordGravityAction() {
+        if (activeLevel !== 2) return;
+        const time = performance.now();
+        gravityActionCount += 1;
+        if (gravityActionCount === 5) {
+          gravityActionCount = 0;
+          queuedGravityTurns += 1;
+          towerAnnouncer.textContent = "Five actions complete. Gravity is rotating 90 degrees clockwise.";
+        }
+        nextGravityUiUpdateAt = 0;
+        updateGravityRotation(time);
+        updateGravityCycle(time);
+        if (reducedMotion) renderStatic();
+      }
+
+      function updateGravityRotation(time) {
+        if (reducedMotion) {
+          if (gravityRotationAnimating) {
+            gravityRotationFrom = gravityRotationTo;
+            gravityRotationAnimating = false;
+          }
+          gravityRotationTo += queuedGravityTurns * Math.PI / 2;
+          queuedGravityTurns = 0;
+          gravityRotationFrom = gravityRotationTo;
+        } else {
+          if (gravityRotationAnimating && time - gravityRotationStart >= gravityRotationDuration) {
+            gravityRotationFrom = gravityRotationTo;
+            gravityRotationAnimating = false;
+          }
+          if (!gravityRotationAnimating && queuedGravityTurns > 0) {
+            queuedGravityTurns -= 1;
+            gravityRotationFrom = gravityRotationTo;
+            gravityRotationTo += Math.PI / 2;
+            gravityRotationStart = time;
+            gravityRotationAnimating = true;
+          }
+        }
+
+        let angle = gravityRotationTo;
+        if (gravityRotationAnimating) {
+          const progress = Math.max(0, Math.min(1, (time - gravityRotationStart) / gravityRotationDuration));
+          const easedProgress = progress * progress * (3 - 2 * progress);
+          angle = gravityRotationFrom + (gravityRotationTo - gravityRotationFrom) * easedProgress;
+        }
+        gravityIndicator.style.transform = `rotate(${angle * 180 / Math.PI}deg)`;
+        return angle;
+      }
+
+      function resetGravityRotation() {
+        gravityActionCount = 0;
+        gravityRotationFrom = 0;
+        gravityRotationTo = 0;
+        gravityRotationStart = 0;
+        gravityRotationAnimating = false;
+        queuedGravityTurns = 0;
+        gravityIndicator.style.transform = "rotate(0deg)";
       }
 
       function updateGravityCycle(time) {
@@ -1131,7 +1219,9 @@
           : `${Math.ceil((gravityCycleDuration - elapsed % gravityCycleDuration) / 1000)}S`;
         const coolingLabels = currentGravityProfile.coolingNodes
           .map(index => `N${String(index + 1).padStart(2, "0")}`);
-        gravityStatus.textContent = `${currentGravityProfile.label} · ${remaining} · COOLING: ${coolingLabels.join(", ")}`;
+        const directionIndex = ((Math.round(gravityRotationTo / (Math.PI / 2)) % 4) + 4) % 4;
+        const actionsUntilTurn = 5 - gravityActionCount;
+        gravityStatusCopy.textContent = `${currentGravityProfile.label} · ${remaining} · ${gravityDirections[directionIndex]} · TURN IN ${actionsUntilTurn} · COOLING: ${coolingLabels.join(", ")}`;
         levelTarget.textContent = `${currentGravityProfile.target.toFixed(1)} M/S`;
         nextGravityUiUpdateAt = time + 250;
       }
@@ -1234,6 +1324,7 @@
             updateTowerGauges(performance.now());
             if (reducedMotion) renderStatic();
           });
+          tower.angleSlider.addEventListener("change", recordGravityAction);
         });
       }
 
@@ -1245,6 +1336,7 @@
         if (activeLevel === 2 && reducedMotion) {
           gravityTimer = window.setInterval(() => {
             const time = performance.now();
+            updateGravityRotation(time);
             updateGravityCycle(time);
             updateTowerGauges(time);
             renderStatic();
@@ -1261,6 +1353,7 @@
         gravityCycleStart = performance.now();
         nextGravityUiUpdateAt = 0;
         levelTwoComplete = false;
+        resetGravityRotation();
         previousBalancedState = null;
         mainMenu.hidden = true;
         levelObjective.hidden = false;
@@ -1285,6 +1378,7 @@
         activeLevel = 1;
         scene.dataset.level = "1";
         windTowers = levelOneTowers.map(tower => ({ ...tower }));
+        resetGravityRotation();
         previousBalancedState = null;
         mainMenu.hidden = false;
         levelObjective.hidden = true;
@@ -1985,16 +2079,23 @@
         }
       }
 
-      function drawParticles(time, delta) {
+      function drawParticles(time, delta, gravityAngle) {
         if (!embersEnabled) return;
+        const gravityMagnitude = activeLevel === 2 ? Math.abs(currentGravityProfile.force) : 0;
+        const gravityX = -Math.sin(gravityAngle) * gravityMagnitude;
+        const gravityY = Math.cos(gravityAngle) * gravityMagnitude;
         for (const particle of particles) {
           if (!reducedMotion) {
-            const gravity = activeLevel === 2 ? currentGravityProfile.force : 0;
-            particle.y += (-particle.rise + gravity * .32) * delta * .035;
-            particle.x += (particle.drift + Math.sin(time * .001 + particle.phase) * .11) * delta * .035;
-            if (particle.y < -4 || particle.y > height + 4) {
-              particle.y = gravity > 0 ? -3 : height + 3;
-              particle.x = Math.random() * width;
+            particle.x += (particle.drift + Math.sin(time * .001 + particle.phase) * .11 + gravityX * .32) * delta * .035;
+            particle.y += (-particle.rise + gravityY * .32) * delta * .035;
+            if (particle.x < -4 || particle.x > width + 4 || particle.y < -4 || particle.y > height + 4) {
+              if (Math.abs(gravityX) > Math.abs(gravityY)) {
+                particle.x = gravityX > 0 ? -3 : width + 3;
+                particle.y = Math.random() * height;
+              } else {
+                particle.x = Math.random() * width;
+                particle.y = gravityY > 0 ? -3 : height + 3;
+              }
             }
           }
           const shimmer = .65 + Math.sin(time * .003 + particle.phase) * .35;
@@ -2043,6 +2144,7 @@
         draw.lastTime = time;
         updateRotor(time, delta);
         updateGravityCycle(time);
+        const gravityAngle = updateGravityRotation(time);
         if (time >= nextGaugeUpdateAt) {
           updateTowerGauges(time);
           nextGaugeUpdateAt = time + 100;
@@ -2116,7 +2218,7 @@
           drawMachine(width * towerPositions[1].x, height * towerPositions[1].y, towerPositions[1].radius, windTowers[2].heading, reducedMotion ? 0 : time * (.00015 + windTowers[2].reading * .000018));
           drawMachine(machineX, height * .52, machineRadius, windTowers[1].heading, spin, true);
         }
-        drawParticles(time, delta);
+        drawParticles(time, delta, gravityAngle);
 
         if (!reducedMotion) raf = requestAnimationFrame(draw);
       }
@@ -2158,7 +2260,7 @@
             <ol class="instruction-list">
               <li><b>01</b><span>Watch the anemometer vanes to read the changing draft.</span></li>
               <li><b>02</b><span>Keep the furnace breathing; let molten heat guide your path.</span></li>
-              <li><b>03</b><span>Level 2 adds five wind nodes, shifting gravity targets, and cooling slag that deflects exposed winds.</span></li>
+              <li><b>03</b><span>Level 2 adds five wind nodes, cooling slag that deflects exposed winds, and gravity that rotates 90 degrees clockwise after every fifth rotor gust or heading change.</span></li>
               <li><b>04</b><span>Click the rotor or focus it and use Left/Right or A/D. Space adds a stronger gust.</span></li>
               <li><b>05</b><span>Adjust each tower's heading slider until its speed matches the target. Green gauges mean the foundry is balanced.</span></li>
             </ol>

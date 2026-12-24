@@ -19,10 +19,12 @@ tower in sequence, and guides players through the three recommended headings.
 Level 2, Ashfall Gallery, introduces five independently adjustable wind nodes.
 Gravity cycles through three phases, changing the shared wind-speed target and
 local draft headings; cooling slag periodically deflects selected nodes.
-Follow the gravity and cooling indicators, then align all five gauges before
-the next phase. The shift completes when all readings are within 0.5 m/s of
-the current target and balanced with one another. Reduced-motion mode also
-advances the gravity cycle.
+Every fifth rotor gust or completed heading change also rotates gravity 90
+degrees clockwise. The rotation is animated, and gravity changes the direction
+embers drift. Follow the gravity and cooling indicators, then align all five
+gauges before the next phase. The shift completes when all readings are within
+0.5 m/s of the current target and balanced with one another. Reduced-motion
+mode advances gravity changes without animation.
 
 The repository does not yet include a game engine or gameplay code, so the
 menu is implemented in plain HTML, CSS, and Canvas without external assets or
