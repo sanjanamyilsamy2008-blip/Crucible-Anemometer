@@ -8,8 +8,11 @@ the tutorial. Level Selection launches either Level 1 or the advanced Level 2.
 The molten-slag channel glows, flows, and cycles through cooling surface crusts.
 Settings and Exit each have their own menu panel.
 
-The cup anemometer spins with wind-driven inertia. Click the rotor, or focus it
-and use Left/Right or A/D to change direction; Space adds a stronger gust.
+The cup anemometer spins with wind-driven inertia. Click either side or drag
+the rotor to spin it; focus the rotor and use the arrow keys or W/A/S/D.
+Space adds a strong clockwise gust; Shift+Space adds one counterclockwise.
+The on-screen Controls guide includes spin buttons and tower-heading shortcuts;
+focused tower sliders also accept arrows or WASD to adjust headings in 15° steps.
 The foundry backdrop adds drifting ember streaks, molten highlights and sparks.
 Background ambience and synthesized rotor, control, and heading sounds are
 available in Settings; audio starts after the first user interaction.

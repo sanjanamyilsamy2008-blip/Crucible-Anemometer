@@ -426,7 +426,7 @@
       color: inherit;
       background: transparent;
       cursor: pointer;
-      touch-action: manipulation;
+      touch-action: none;
       transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
 
@@ -572,6 +572,79 @@
     .button-arrow { font-size: 18px; transition: transform .22s ease; }
     .primary:hover .button-arrow { transform: translateX(4px); }
     .key-hint { margin: 14px 0 0; color: #928a7e; font-size: 10px; letter-spacing: .1em; }
+
+    .control-guide {
+      position: absolute;
+      z-index: 4;
+      bottom: 72px;
+      left: max(5.2vw, calc((100vw - 1160px) / 2));
+      width: min(300px, calc(100vw - 32px));
+      color: #e9e1d5;
+      pointer-events: none;
+    }
+
+    .control-guide summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      width: max-content;
+      min-height: 34px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 192, 130, .28);
+      border-radius: 3px;
+      color: #ffd09a;
+      background: rgba(22, 20, 18, .94);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, .25);
+      cursor: pointer;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      list-style: none;
+      text-transform: uppercase;
+      pointer-events: auto;
+    }
+
+    .control-guide summary::-webkit-details-marker { display: none; }
+    .control-guide summary::after { color: #c7bcae; content: "+"; font-size: 14px; }
+    .control-guide[open] summary::after { content: "−"; }
+    .control-guide summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 3px; }
+
+    .control-guide[open] summary { position: absolute; right: 0; bottom: 0; }
+
+    .control-guide-panel {
+      margin-top: 8px;
+      padding: 14px;
+      border: 1px solid rgba(255, 192, 130, .25);
+      border-radius: 4px;
+      background: rgba(22, 20, 18, .96);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, .4);
+      backdrop-filter: blur(8px);
+      pointer-events: none;
+    }
+
+    .control-guide-title { margin: 0 0 11px; color: #fff0dc; font: 500 17px Georgia, serif; }
+    .control-guide-list { display: grid; gap: 10px; margin: 0; }
+    .control-guide-row { display: grid; grid-template-columns: 74px 1fr; gap: 9px; align-items: start; }
+    .control-guide-row dt { color: #dca16e; font-size: 9px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+    .control-guide-row dd { margin: 0; color: #c8beb1; font-size: 10px; line-height: 1.55; }
+    .control-guide kbd { display: inline-block; min-width: 17px; margin: 0 1px; padding: 1px 4px; border: 1px solid rgba(255, 255, 255, .2); border-radius: 2px; color: #fff0dc; background: rgba(255, 255, 255, .06); font: 600 9px "Segoe UI", sans-serif; text-align: center; }
+
+    .rotor-quick-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 12px; pointer-events: auto; }
+    .rotor-quick-controls button {
+      min-height: 34px;
+      padding: 0 7px;
+      border: 1px solid rgba(255, 178, 112, .3);
+      border-radius: 3px;
+      color: #ffd09a;
+      background: rgba(255, 125, 59, .08);
+      cursor: pointer;
+      font: 600 9px "Segoe UI", sans-serif;
+    }
+
+    .rotor-quick-controls button:hover,
+    .rotor-quick-controls button:focus-visible { border-color: rgba(255, 192, 130, .8); background: rgba(255, 125, 59, .18); }
+    .rotor-quick-controls button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
 
     .bottombar {
       position: absolute;
@@ -756,6 +829,9 @@
       .tutorial-copy { font-size: 11px; }
       .tutorial-hint { margin-top: 9px; }
       .tutorial-progress { margin: 12px 0; }
+      .control-guide { top: 88px; right: 4vw; bottom: auto; left: auto; width: min(280px, calc(100vw - 24px)); }
+      .control-guide[open] summary { position: static; }
+      .control-guide summary { margin-left: auto; }
     }
 
     @media (max-width: 420px) {
@@ -777,6 +853,7 @@
       .tutorial-title { font-size: 24px; }
       .tutorial-actions { gap: 4px; }
       .tutorial-actions .dialog-button { padding-right: 9px; padding-left: 9px; }
+      .control-guide { top: 82px; right: 3vw; width: min(270px, 94vw); }
     }
 
     @media (max-width: 700px) {
@@ -813,10 +890,10 @@
 <body>
   <main class="scene" id="scene">
     <canvas id="foundry" aria-hidden="true"></canvas>
-    <button class="rotor-hit" id="rotor-control" type="button" aria-label="Spin the cup anemometer" aria-describedby="rotor-control-hint" aria-keyshortcuts="ArrowLeft ArrowRight A D Space">
+    <button class="rotor-hit" id="rotor-control" type="button" aria-label="Spin the cup anemometer" aria-describedby="rotor-control-hint" aria-keyshortcuts="ArrowLeft ArrowRight ArrowUp ArrowDown A W S D Space Shift+Space">
       <span class="sr-only">Spin the cup anemometer</span>
     </button>
-    <span class="sr-only" id="rotor-control-hint">Click to add a gust. Focus this control and use the left and right arrow keys or A and D to change direction. Space adds a stronger gust.</span>
+    <span class="sr-only" id="rotor-control-hint">Click the left or right side, or drag horizontally to spin. Focus this control and use the arrow keys or W A S D. Space adds a strong clockwise gust; Shift+Space gusts counterclockwise.</span>
     <span class="sr-only" id="rotor-status" aria-live="polite"></span>
     <section class="tower-dashboard" id="tower-dashboard" data-state="unbalanced" aria-label="Wind tower gauges. Adjust each heading until every wind reading is within 0.4 meters per second of the 11.5 meters per second target.">
       <div class="gravity-status" id="gravity-status" hidden>
@@ -827,6 +904,30 @@
       <div class="tower-list" id="tower-gauges"></div>
     </section>
     <span class="sr-only" id="tower-announcer" aria-live="polite"></span>
+    <details class="control-guide" id="control-guide">
+      <summary>Controls</summary>
+      <section class="control-guide-panel" aria-labelledby="control-guide-title">
+        <h2 class="control-guide-title" id="control-guide-title">Quick controls</h2>
+        <dl class="control-guide-list">
+          <div class="control-guide-row">
+            <dt>Spin rotor</dt>
+            <dd>Focus the rotor: <kbd>←</kbd>/<kbd>↓</kbd> or <kbd>A</kbd>/<kbd>S</kbd> spin left; <kbd>→</kbd>/<kbd>↑</kbd> or <kbd>D</kbd>/<kbd>W</kbd> spin right. <kbd>Space</kbd> adds a strong clockwise gust; <kbd>Shift</kbd>+<kbd>Space</kbd> turns it counterclockwise.</dd>
+          </div>
+          <div class="control-guide-row">
+            <dt>Mouse</dt>
+            <dd>Click either side of the rotor, or drag left/right to spin.</dd>
+          </div>
+          <div class="control-guide-row">
+            <dt>Headings</dt>
+            <dd>Focus a tower slider: <kbd>←</kbd>/<kbd>↓</kbd> or <kbd>A</kbd>/<kbd>S</kbd> turns down; <kbd>→</kbd>/<kbd>↑</kbd> or <kbd>D</kbd>/<kbd>W</kbd> turns up by 15°.</dd>
+          </div>
+        </dl>
+        <div class="rotor-quick-controls" aria-label="Rotor rotation controls">
+          <button type="button" data-rotor-direction="-1" aria-label="Spin rotor counter-clockwise">↺ Spin left</button>
+          <button type="button" data-rotor-direction="1" aria-label="Spin rotor clockwise">Spin right ↻</button>
+        </div>
+      </section>
+    </details>
     <div class="tutorial-wash" id="tutorial-wash" aria-hidden="true" hidden></div>
     <div class="tutorial-spotlight" id="tutorial-spotlight" aria-hidden="true" hidden></div>
     <svg class="tutorial-arrow" id="tutorial-arrow" hidden aria-hidden="true">
@@ -1004,13 +1105,13 @@
         {
           title: "Your first shift",
           copy: "Welcome to <strong>Level 1: The Ignition.</strong> Set each tower so its wind gauge reads about <strong>11.5 m/s</strong>. Keep all three readings within <strong>0.4 m/s</strong> of one another to balance the foundry.",
-          hint: "There are three short heading adjustments. You can use the sliders or press the arrow keys when a slider is focused."
+          hint: "There are three short heading adjustments. Use a slider, or focus it and press the arrow keys or W/A/S/D."
         },
         {
           title: "Meet the cup rotor",
           selector: "#rotor-control",
-          copy: "This is the main anemometer. Its three cups spin in the wind. Click the left or right side to add a gust in that direction; its speed and angle are shown in the header.",
-          hint: "Keyboard: focus the rotor, then press ←/→ or A/D. Press Space for a stronger gust."
+          copy: "This is the main anemometer. Click either side or drag horizontally to spin it. Its speed and angle are shown in the header.",
+          hint: "Focus the rotor and use the arrow keys or W/A/S/D. Space adds a strong clockwise gust; Shift+Space spins counterclockwise. The Controls guide also has spin buttons."
         },
         {
           title: "Tune the west tower",
@@ -1069,6 +1170,11 @@
       let rotorAngle = 0;
       let rotorVelocity = reducedMotion ? 0 : .48;
       let rotorFlash = 0;
+      let rotorPointerId = null;
+      let rotorPointerLastX = 0;
+      let rotorDragDelta = 0;
+      let rotorDragMoved = false;
+      let suppressRotorClick = false;
       let nextReadoutAt = 0;
       let nextGaugeUpdateAt = 0;
       let previousBalancedState = null;
@@ -1409,6 +1515,19 @@
         return readings;
       }
 
+      function directionFromRotationKey(key) {
+        const normalized = key.toLowerCase();
+        if (["arrowleft", "arrowdown", "a", "s"].includes(normalized)) return -1;
+        if (["arrowright", "arrowup", "d", "w"].includes(normalized)) return 1;
+        return 0;
+      }
+
+      function adjustTowerHeading(tower, direction) {
+        tower.angleSlider.value = String(Math.max(0, Math.min(345, tower.heading + direction * 15)));
+        tower.angleSlider.dispatchEvent(new Event("input", { bubbles: true }));
+        tower.angleSlider.dispatchEvent(new Event("change", { bubbles: true }));
+      }
+
       function renderTowerGauges() {
         towerGaugeList.innerHTML = windTowers.map((tower, index) => `
           <article class="tower-gauge" data-state="unbalanced">
@@ -1439,6 +1558,12 @@
           tower.hazard = card.querySelector(".gauge-hazard");
           tower.angleOutput = card.querySelector(".gauge-angle-value");
           tower.angleSlider = card.querySelector(".gauge-slider");
+          tower.angleSlider.addEventListener("keydown", event => {
+            const direction = directionFromRotationKey(event.key);
+            if (!direction) return;
+            event.preventDefault();
+            adjustTowerHeading(tower, direction);
+          });
           tower.angleSlider.addEventListener("input", () => {
             tower.heading = Number(tower.angleSlider.value);
             tower.angleOutput.textContent = `${String(tower.heading).padStart(3, "0")}°`;
@@ -2491,8 +2616,8 @@
               <li><b>01</b><span>Watch the anemometer vanes to read the changing draft.</span></li>
               <li><b>02</b><span>Keep the furnace breathing; let molten heat guide your path.</span></li>
               <li><b>03</b><span>Level 2 adds five wind nodes, cooling slag that deflects exposed winds, and gravity that rotates 90 degrees clockwise after every fifth rotor gust or heading change.</span></li>
-              <li><b>04</b><span>Click the rotor or focus it and use Left/Right or A/D. Space adds a stronger gust.</span></li>
-              <li><b>05</b><span>Adjust each tower's heading slider until its speed matches the target. Green gauges mean the foundry is balanced.</span></li>
+              <li><b>04</b><span>Click or drag the rotor, use its on-screen spin buttons, or focus it and use the arrow keys or W/A/S/D. Space adds a strong gust; Shift+Space sends it counterclockwise.</span></li>
+              <li><b>05</b><span>Adjust each tower's heading slider with a mouse, arrow keys, or W/A/S/D. Green gauges mean the foundry is balanced.</span></li>
             </ol>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Understood</button>
@@ -2545,20 +2670,62 @@
 
       rotorControl.addEventListener("click", event => {
         if (!backdrop.hidden) return;
+        if (suppressRotorClick) {
+          suppressRotorClick = false;
+          return;
+        }
         const bounds = rotorControl.getBoundingClientRect();
         const horizontalOffset = event.clientX - (bounds.left + bounds.width / 2);
         const direction = event.shiftKey || (event.detail !== 0 && horizontalOffset < -bounds.width * .1) ? -1 : 1;
         applyRotorImpulse(direction);
       });
 
+      rotorControl.addEventListener("pointerdown", event => {
+        if (!backdrop.hidden || event.button !== 0) return;
+        rotorPointerId = event.pointerId;
+        rotorPointerLastX = event.clientX;
+        rotorDragDelta = 0;
+        rotorDragMoved = false;
+        rotorControl.setPointerCapture(event.pointerId);
+      });
+
+      rotorControl.addEventListener("pointermove", event => {
+        if (rotorPointerId !== event.pointerId) return;
+        rotorDragDelta += event.clientX - rotorPointerLastX;
+        rotorPointerLastX = event.clientX;
+        if (Math.abs(rotorDragDelta) < 18) return;
+        const direction = Math.sign(rotorDragDelta);
+        const strength = Math.min(1.5, Math.abs(rotorDragDelta) / 40);
+        applyRotorImpulse(direction, strength);
+        rotorDragDelta = 0;
+        rotorDragMoved = true;
+      });
+
+      rotorControl.addEventListener("pointerup", event => {
+        if (rotorPointerId !== event.pointerId) return;
+        rotorPointerId = null;
+        if (rotorDragMoved) {
+          suppressRotorClick = true;
+          window.setTimeout(() => { suppressRotorClick = false; }, 0);
+        }
+        rotorDragMoved = false;
+        rotorDragDelta = 0;
+      });
+
+      rotorControl.addEventListener("pointercancel", event => {
+        if (rotorPointerId !== event.pointerId) return;
+        rotorPointerId = null;
+        rotorDragMoved = false;
+        rotorDragDelta = 0;
+        suppressRotorClick = false;
+      });
+
       rotorControl.addEventListener("keydown", event => {
         if (!backdrop.hidden) return;
-        const key = event.key.toLowerCase();
-        let direction = 0;
-        let strength = 1;
-        if (event.key === "ArrowLeft" || key === "a") direction = -1;
-        if (event.key === "ArrowRight" || key === "d" || event.code === "Space") direction = 1;
-        if (event.code === "Space") strength = 1.7;
+        const direction = event.code === "Space" && event.shiftKey
+          ? -1
+          : event.code === "Space" ? 1 : directionFromRotationKey(event.key);
+        const strength = event.code === "Space" ? 1.7 : 1;
         if (!direction) return;
         event.preventDefault();
         applyRotorImpulse(direction, strength);
@@ -2567,12 +2734,16 @@
       document.querySelector("#tutorial-card").addEventListener("keydown", event => {
         if (!tutorialActive || event.target.closest(".gauge-slider")) return;
         const step = tutorialSteps[tutorialStep];
-        if (!Number.isInteger(step.tower) || event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        const direction = directionFromRotationKey(event.key);
+        if (!Number.isInteger(step.tower) || !direction) return;
         event.preventDefault();
-        const tower = windTowers[step.tower];
-        const slider = tower.angleSlider;
-        slider.value = String(Math.max(0, Math.min(345, tower.heading + (event.key === "ArrowRight" ? 15 : -15))));
-        slider.dispatchEvent(new Event("input", { bubbles: true }));
+        adjustTowerHeading(windTowers[step.tower], direction);
+      });
+
+      document.querySelector(".rotor-quick-controls").addEventListener("click", event => {
+        const button = event.target.closest("[data-rotor-direction]");
+        if (!button) return;
+        applyRotorImpulse(Number(button.dataset.rotorDirection));
       });
 
       document.querySelector(".menu-actions").addEventListener("click", event => {
@@ -2658,7 +2829,7 @@
         if (musicEnabled || soundEffectsEnabled) initializeAudio();
       }, { once: true });
       document.addEventListener("click", event => {
-        if (event.target.closest("button") && !event.target.closest("#rotor-control")) playSound("ui");
+        if (event.target.closest("button") && !event.target.closest("#rotor-control, [data-rotor-direction]")) playSound("ui");
       });
       backdrop.addEventListener("click", event => {
         if (event.target === backdrop) closeDialog();
