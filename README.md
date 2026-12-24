@@ -35,6 +35,12 @@ mode advances gravity changes without animation.
 There is currently no lose or timeout state; the 24-second gravity phases
 continue cycling until the shift is balanced.
 
+Scores award 100 points per node within its target tolerance and up to 100
+accuracy points based on average target deviation. Completing a level adds
+250 points and an efficiency bonus starting at 500, reduced by 25 per action.
+Level 1 counts heading changes; Level 2 also counts rotor gusts. Best scores
+and action counts are saved separately for each level in browser storage.
+
 The repository does not yet include a game engine or gameplay code, so the
 menu is implemented in plain HTML, CSS, Canvas, and browser-generated audio
 without external assets or dependencies.

@@ -117,6 +117,10 @@
     .shift-copy { display: grid; gap: 4px; text-align: right; }
     .rotor-metrics { color: #a99b89; font-size: 9px; letter-spacing: .1em; white-space: nowrap; }
     .rotor-metrics strong { color: var(--gold); font-weight: 600; }
+    .performance-metrics { display: grid; grid-template-columns: max-content max-content; justify-content: end; gap: 2px 9px; color: #a99b89; font-size: 8px; letter-spacing: .1em; white-space: nowrap; }
+    .performance-metrics strong { color: var(--gold); font-size: 9px; font-variant-numeric: tabular-nums; }
+    .performance-metrics small { color: #a99b89; font-size: 7px; }
+    .performance-progress { grid-column: 1 / -1; color: #928a7e !important; text-align: right; }
 
     .tower-dashboard {
       position: absolute;
@@ -839,6 +843,10 @@
       .brand-mark { width: 35px; height: 35px; }
       .shift { gap: 7px; font-size: 8px; letter-spacing: .1em; }
       .rotor-metrics { font-size: 8px; letter-spacing: .06em; }
+      .performance-metrics { column-gap: 6px; font-size: 7px; letter-spacing: .07em; }
+      .performance-metrics strong { font-size: 8px; }
+      .performance-metrics small,
+      .performance-progress { font-size: 6px !important; }
       h1 { font-size: 53px; }
       .intro { font-size: 13px; }
       .edition { display: none; }
@@ -970,6 +978,11 @@
         <span class="shift-copy">
           <span id="shift-title">SHIFT 01 &nbsp;·&nbsp; IGNITION</span>
           <span class="rotor-metrics" aria-hidden="true">ROTOR <strong id="rotor-speed">04.8</strong> RPM <strong id="rotor-direction">↻</strong> · <strong id="rotor-angle">000°</strong></span>
+          <span class="performance-metrics" role="group" aria-label="Level score and best performance">
+            <span>SCORE <strong id="score-current">0</strong></span>
+            <span><span id="score-best-label">BEST</span> <strong id="score-best">—</strong><small id="score-best-actions"></small></span>
+            <small class="performance-progress" id="score-progress">OBJECTIVES 0/3 · ACTIONS 0</small>
+          </span>
         </span>
       </div>
     </header>
@@ -1047,6 +1060,11 @@
       const levelTarget = document.querySelector("#level-target");
       const levelProgress = document.querySelector("#level-progress");
       const returnToMenu = document.querySelector("#return-to-menu");
+      const scoreCurrentOutput = document.querySelector("#score-current");
+      const scoreBestLabel = document.querySelector("#score-best-label");
+      const scoreBestOutput = document.querySelector("#score-best");
+      const scoreBestActions = document.querySelector("#score-best-actions");
+      const scoreProgressOutput = document.querySelector("#score-progress");
       const tutorialWash = document.querySelector("#tutorial-wash");
       const tutorialSpotlight = document.querySelector("#tutorial-spotlight");
       const tutorialArrow = document.querySelector("#tutorial-arrow");
@@ -1119,7 +1137,7 @@
           tower: 0,
           heading: 120,
           copy: "Each tower reads a different local draft. Adjust the <strong>West Tower</strong> heading to <strong>120°</strong>; its live speed should settle near the <strong>11.5 m/s</strong> target.",
-          hint: "Drag the heading slider, click its track, or focus it and press ←/→. The speed meter responds as you adjust."
+          hint: "Drag the heading slider, click its track, or focus it and use the arrow keys or W/A/S/D."
         },
         {
           title: "Tune the crucible tower",
@@ -1127,7 +1145,7 @@
           tower: 1,
           heading: 240,
           copy: "Now set the <strong>Crucible Tower</strong> heading to <strong>240°</strong>. Watch its numerical wind speed and meter move toward the target.",
-          hint: "Move in 15° steps. The heading readout shows the exact angle."
+          hint: "Move in 15° steps with the slider, arrow keys, or W/A/S/D. The heading readout shows the exact angle."
         },
         {
           title: "Tune the east tower",
@@ -1140,8 +1158,8 @@
         {
           title: "The foundry is balanced",
           selector: "#tower-dashboard",
-          copy: "Excellent work! Every tower is reading within <strong>0.4 m/s of the 11.5 m/s target</strong>, and the readings are balanced. You can fine-tune the headings at any time and the gauges will update live.",
-          hint: "Tip: use the numerical readings as your guide; you do not need to spin the main rotor to balance the towers."
+          copy: "Excellent work! Every tower is reading within <strong>0.4 m/s of the 11.5 m/s target</strong>, and the readings are balanced. Your score and best performance appear in the header.",
+          hint: "Your score rewards aligned objectives, target accuracy, and fewer actions. Fine-tuning after completion will not change the final score."
         }
       ];
       const levels = [
@@ -1194,6 +1212,16 @@
       let gravityRotationStart = 0;
       let gravityRotationAnimating = false;
       let queuedGravityTurns = 0;
+      let levelOneComplete = false;
+      let levelOneRunStarted = false;
+      let levelActionCount = 0;
+      let finalizedScore = null;
+      let finalizedObjectives = 0;
+      let performanceFinalizationScheduled = false;
+      let headingChangePending = false;
+      let scoreStorageAvailable = true;
+      let bestPerformanceByLevel = { 1: null, 2: null };
+      const scoreStorageKey = "crucible-anemometer-best-performance-v1";
       const gravityRotationDuration = 800;
       const gravityDirections = ["DOWN", "LEFT", "UP", "RIGHT"];
 
@@ -1358,12 +1386,21 @@
         updateRotorReadout();
         rotorStatus.textContent = `${sign < 0 ? "Counterclockwise" : "Clockwise"} gust. Rotor at ${Math.round(Math.abs(rotorVelocity) * 60 / (Math.PI * 2))} RPM, ${rotorAngleOutput.textContent}.`;
         playSound("rotor");
-        recordGravityAction();
+        recordGravityAction("rotor");
         if (reducedMotion) renderStatic();
       }
 
-      function recordGravityAction() {
-        if (activeLevel !== 2) return;
+      function recordGravityAction(actionType = "heading") {
+        if (actionType === "heading") headingChangePending = false;
+        if (finalizedScore !== null || (activeLevel === 1 && !levelOneRunStarted)) return;
+        if (actionType === "heading" || activeLevel === 2) levelActionCount += 1;
+        const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
+        const tolerance = activeLevel === 2 ? .5 : .4;
+        updatePerformanceDisplay(windTowers.map(tower => tower.reading), target, tolerance);
+        if (activeLevel !== 2) {
+          schedulePerformanceFinalization();
+          return;
+        }
         const time = performance.now();
         gravityActionCount += 1;
         if (gravityActionCount === 5) {
@@ -1375,6 +1412,7 @@
         updateGravityRotation(time);
         updateGravityCycle(time);
         if (reducedMotion) renderStatic();
+        schedulePerformanceFinalization();
       }
 
       function updateGravityRotation(time) {
@@ -1418,6 +1456,135 @@
         gravityRotationAnimating = false;
         queuedGravityTurns = 0;
         gravityIndicator.style.transform = "rotate(0deg)";
+      }
+
+      function isValidBestPerformance(record) {
+        return record !== null
+          && typeof record === "object"
+          && !Array.isArray(record)
+          && Number.isSafeInteger(record.score)
+          && record.score >= 0
+          && Number.isSafeInteger(record.actions)
+          && record.actions >= 0
+          && Number.isSafeInteger(record.accuracy)
+          && record.accuracy >= 0
+          && record.accuracy <= 100;
+      }
+
+      function loadBestPerformances() {
+        try {
+          const saved = window.localStorage.getItem(scoreStorageKey);
+          if (saved === null) return { 1: null, 2: null };
+          const parsed = JSON.parse(saved);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            throw new TypeError("Saved best performances have an invalid format.");
+          }
+          const records = { 1: null, 2: null };
+          [1, 2].forEach(level => {
+            const record = parsed[level];
+            if (record === undefined || record === null) return;
+            if (!isValidBestPerformance(record)) {
+              throw new TypeError(`Saved Level ${level} performance is invalid.`);
+            }
+            records[level] = record;
+          });
+          return records;
+        } catch (error) {
+          scoreStorageAvailable = false;
+          console.warn("Could not load saved best performances.", error);
+          return { 1: null, 2: null };
+        }
+      }
+
+      function saveBestPerformances() {
+        try {
+          window.localStorage.setItem(scoreStorageKey, JSON.stringify(bestPerformanceByLevel));
+          scoreStorageAvailable = true;
+        } catch (error) {
+          scoreStorageAvailable = false;
+          console.warn("Could not save best performance in browser storage.", error);
+        }
+      }
+
+      function calculateScoreMetrics(readings, target, tolerance) {
+        const errors = readings.map(reading => Math.abs(reading - target));
+        const objectives = errors.filter(error => error <= tolerance).length;
+        const averageError = errors.reduce((total, error) => total + error, 0) / errors.length;
+        const accuracy = Math.max(0, Math.round(100 * (1 - averageError / tolerance)));
+        return { objectives, accuracy, objectivePoints: objectives * 100 };
+      }
+
+      function updatePerformanceDisplay(readings, target, tolerance) {
+        const metrics = calculateScoreMetrics(readings, target, tolerance);
+        const runStarted = activeLevel !== 1 || levelOneRunStarted;
+        const displayedObjectives = !runStarted
+          ? 0
+          : finalizedScore === null ? metrics.objectives : finalizedObjectives;
+        const displayedScore = !runStarted
+          ? 0
+          : finalizedScore === null ? metrics.objectivePoints + metrics.accuracy : finalizedScore;
+        const best = bestPerformanceByLevel[activeLevel];
+
+        scoreCurrentOutput.textContent = displayedScore.toLocaleString();
+        scoreBestLabel.textContent = scoreStorageAvailable ? "BEST" : "SESSION BEST";
+        scoreBestOutput.textContent = best ? best.score.toLocaleString() : "—";
+        scoreBestActions.textContent = best ? ` · ${best.actions} ACTIONS` : "";
+        scoreProgressOutput.textContent = `OBJECTIVES ${displayedObjectives}/${windTowers.length} · ACTIONS ${levelActionCount}`;
+        return metrics;
+      }
+
+      function isActiveLevelComplete() {
+        return activeLevel === 2 ? levelTwoComplete : levelOneComplete;
+      }
+
+      function finalizeLevelPerformance() {
+        performanceFinalizationScheduled = false;
+        if (finalizedScore !== null || !isActiveLevelComplete() || headingChangePending) return;
+
+        const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
+        const tolerance = activeLevel === 2 ? .5 : .4;
+        const readings = windTowers.map(tower => tower.reading);
+        const metrics = calculateScoreMetrics(readings, target, tolerance);
+        const completionBonus = 250;
+        const efficiencyBonus = Math.max(0, 500 - levelActionCount * 25);
+        finalizedObjectives = metrics.objectives;
+        finalizedScore = metrics.objectivePoints + metrics.accuracy + completionBonus + efficiencyBonus;
+
+        const result = { score: finalizedScore, actions: levelActionCount, accuracy: metrics.accuracy };
+        const best = bestPerformanceByLevel[activeLevel];
+        const isBetter = !best
+          || result.score > best.score
+          || (result.score === best.score && result.actions < best.actions)
+          || (result.score === best.score && result.actions === best.actions && result.accuracy > best.accuracy);
+        if (isBetter) {
+          bestPerformanceByLevel[activeLevel] = result;
+          saveBestPerformances();
+        }
+
+        updatePerformanceDisplay(readings, target, tolerance);
+        towerAnnouncer.textContent = `Level ${activeLevel} complete. Final score ${finalizedScore.toLocaleString()} points, including ${metrics.objectivePoints} objective points, ${metrics.accuracy} accuracy points, and a ${efficiencyBonus}-point efficiency bonus after ${levelActionCount} actions.`;
+        if (activeLevel === 2) {
+          levelProgress.textContent = `Shift complete · ${finalizedScore.toLocaleString()} points · ${levelActionCount} actions · ${efficiencyBonus} efficiency bonus.`;
+        }
+      }
+
+      function updatePerformance(readings, target, tolerance) {
+        updatePerformanceDisplay(readings, target, tolerance);
+        schedulePerformanceFinalization();
+      }
+
+      function schedulePerformanceFinalization() {
+        if (!isActiveLevelComplete() || finalizedScore !== null || performanceFinalizationScheduled || headingChangePending) return;
+        performanceFinalizationScheduled = true;
+        window.setTimeout(finalizeLevelPerformance, 0);
+      }
+
+      function resetPerformanceRun() {
+        levelActionCount = 0;
+        finalizedScore = null;
+        finalizedObjectives = 0;
+        performanceFinalizationScheduled = false;
+        headingChangePending = false;
       }
 
       function updateGravityCycle(time) {
@@ -1509,8 +1676,11 @@
             const readyCount = windTowers.filter(tower => Math.abs(tower.reading - target) <= tolerance).length;
             levelProgress.textContent = `${readyCount} of 5 nodes within ${tolerance.toFixed(1)} m/s. Re-align before gravity shifts.`;
           }
+        } else if (levelOneRunStarted && balanced && !levelOneComplete && (!tutorialActive || tutorialStep === tutorialSteps.length - 1)) {
+          levelOneComplete = true;
         }
 
+        updatePerformance(readings, target, tolerance);
         updateTutorialProgress();
         return readings;
       }
@@ -1523,7 +1693,9 @@
       }
 
       function adjustTowerHeading(tower, direction) {
-        tower.angleSlider.value = String(Math.max(0, Math.min(345, tower.heading + direction * 15)));
+        const nextHeading = Math.max(0, Math.min(345, tower.heading + direction * 15));
+        if (nextHeading === tower.heading) return;
+        tower.angleSlider.value = String(nextHeading);
         tower.angleSlider.dispatchEvent(new Event("input", { bubbles: true }));
         tower.angleSlider.dispatchEvent(new Event("change", { bubbles: true }));
       }
@@ -1565,6 +1737,7 @@
             adjustTowerHeading(tower, direction);
           });
           tower.angleSlider.addEventListener("input", () => {
+            headingChangePending = true;
             tower.heading = Number(tower.angleSlider.value);
             tower.angleOutput.textContent = `${String(tower.heading).padStart(3, "0")}°`;
             updateTowerGauges(performance.now());
@@ -1575,7 +1748,7 @@
             }
             if (reducedMotion) renderStatic();
           });
-          tower.angleSlider.addEventListener("change", recordGravityAction);
+          tower.angleSlider.addEventListener("change", () => recordGravityAction("heading"));
         });
       }
 
@@ -1597,6 +1770,7 @@
 
       function enterLevelTwo() {
         activeLevel = 2;
+        resetPerformanceRun();
         scene.dataset.level = "2";
         windTowers = levelTwoTowers.map(tower => ({ ...tower }));
         gravityProfileIndex = 0;
@@ -1627,6 +1801,9 @@
 
       function returnToFoundry() {
         activeLevel = 1;
+        levelOneRunStarted = false;
+        levelOneComplete = false;
+        resetPerformanceRun();
         scene.dataset.level = "1";
         windTowers = levelOneTowers.map(tower => ({ ...tower }));
         resetGravityRotation();
@@ -1732,6 +1909,14 @@
 
       function startTutorial() {
         tutorialReturnFocus = document.activeElement;
+        windTowers = levelOneTowers.map(tower => ({ ...tower }));
+        levelOneRunStarted = true;
+        levelOneComplete = false;
+        resetPerformanceRun();
+        previousBalancedState = null;
+        renderTowerGauges();
+        nextGaugeUpdateAt = 0;
+        renderStatic();
         tutorialActive = true;
         showTutorialStep(0, true);
       }
@@ -2618,6 +2803,7 @@
               <li><b>03</b><span>Level 2 adds five wind nodes, cooling slag that deflects exposed winds, and gravity that rotates 90 degrees clockwise after every fifth rotor gust or heading change.</span></li>
               <li><b>04</b><span>Click or drag the rotor, use its on-screen spin buttons, or focus it and use the arrow keys or W/A/S/D. Space adds a strong gust; Shift+Space sends it counterclockwise.</span></li>
               <li><b>05</b><span>Adjust each tower's heading slider with a mouse, arrow keys, or W/A/S/D. Green gauges mean the foundry is balanced.</span></li>
+              <li><b>06</b><span>Earn 100 points for each aligned node and up to 100 for accuracy. Completing a level adds 250 points plus an efficiency bonus starting at 500, reduced by 25 per action. Level 1 counts heading changes; Level 2 also counts rotor gusts. Best scores are saved separately for each level.</span></li>
             </ol>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Understood</button>
@@ -2861,6 +3047,7 @@
       });
 
       scene.classList.toggle("reduced-motion", reducedMotion);
+      bestPerformanceByLevel = loadBestPerformances();
       renderTowerGauges();
       resize();
       renderStatic();
