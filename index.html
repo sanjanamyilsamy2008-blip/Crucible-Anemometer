@@ -1206,6 +1206,9 @@
       let lastFocused = null;
       let raf = 0;
       let particles = [];
+      let sparkParticles = [];
+      let smokePuffs = [];
+      let moltenDroplets = [];
       let rotorAngle = 0;
       let rotorVelocity = reducedMotion ? 0 : .48;
       let rotorFlash = 0;
@@ -1252,6 +1255,76 @@
       const gravityRotationDuration = 800;
       const gravityDirections = ["DOWN", "LEFT", "UP", "RIGHT"];
 
+      function createParticleSprite(size, stops) {
+        const sprite = document.createElement("canvas");
+        sprite.width = size;
+        sprite.height = size;
+        const spriteContext = sprite.getContext("2d");
+        const gradient = spriteContext.createRadialGradient(size / 2, size / 2, 0, size / 2, size / 2, size / 2);
+        stops.forEach(([position, color]) => gradient.addColorStop(position, color));
+        spriteContext.fillStyle = gradient;
+        spriteContext.fillRect(0, 0, size, size);
+        return sprite;
+      }
+
+      const smokeSprite = createParticleSprite(96, [
+        [0, "rgba(191, 177, 160, .22)"],
+        [.38, "rgba(146, 133, 119, .13)"],
+        [1, "rgba(91, 84, 77, 0)"]
+      ]);
+      const emberGlowSprite = createParticleSprite(48, [
+        [0, "rgba(255, 237, 175, .8)"],
+        [.16, "rgba(255, 165, 70, .55)"],
+        [.5, "rgba(255, 92, 36, .17)"],
+        [1, "rgba(255, 71, 28, 0)"]
+      ]);
+
+      function resetSparkParticle(spark, staggered = false) {
+        spark.x = width * (spark.source === 0 ? .14 : .91) + (Math.random() - .5) * width * .012;
+        spark.y = height * .47;
+        spark.vx = (Math.random() - .5) * .12;
+        spark.vy = -.2 - Math.random() * .2;
+        spark.gravity = .00022 + Math.random() * .00012;
+        spark.age = staggered ? Math.random() * spark.lifetime : 0;
+        spark.x += spark.vx * spark.age;
+        spark.y += spark.vy * spark.age + .5 * spark.gravity * spark.age * spark.age;
+      }
+
+      function createSparkParticle(index) {
+        const spark = {
+          source: index % 2,
+          lifetime: 850 + Math.random() * 850,
+          radius: .8 + Math.random() * 1.5
+        };
+        resetSparkParticle(spark, true);
+        return spark;
+      }
+
+      function createSmokePuff(index) {
+        return {
+          source: index % 2,
+          age: Math.random(),
+          duration: 30000 + Math.random() * 25000,
+          drift: (Math.random() - .5) * .09,
+          phase: Math.random() * Math.PI * 2,
+          scale: .55 + Math.random() * .9
+        };
+      }
+
+      function resetMoltenDroplet(droplet, delayed = true) {
+        droplet.active = false;
+        droplet.cooldown = delayed ? Math.random() * 3600 + 700 : 0;
+      }
+
+      function createMoltenDroplet(index) {
+        const droplet = {
+          source: index % 3,
+          radius: .8 + Math.random() * 1.6
+        };
+        resetMoltenDroplet(droplet);
+        return droplet;
+      }
+
       function resize() {
         const rect = scene.getBoundingClientRect();
         width = rect.width;
@@ -1270,6 +1343,10 @@
           phase: Math.random() * Math.PI * 2,
           streak: 2 + Math.random() * 5
         }));
+        const effectScale = Math.max(.45, Math.min(1, width * height / (1100 * 700)));
+        sparkParticles = Array.from({ length: Math.round(42 * effectScale) }, (_, index) => createSparkParticle(index));
+        smokePuffs = Array.from({ length: Math.round(12 * effectScale) }, (_, index) => createSmokePuff(index));
+        moltenDroplets = Array.from({ length: Math.round(15 * effectScale) }, (_, index) => createMoltenDroplet(index));
       }
 
       function reportAudioStatus(message) {
@@ -2723,23 +2800,104 @@
         context.restore();
       }
 
-      function drawSmoke(time) {
-        const chimneys = [width * .14, width * .91];
-        for (let i = 0; i < chimneys.length; i++) {
-          const x = chimneys[i];
-          for (let puff = 0; puff < 7; puff++) {
-            const cycle = (time * .000025 + puff * .2 + i * .37) % 1;
-            const drift = Math.sin(time * .00028 + puff * 2 + i) * (10 + cycle * 21);
-            const radius = 7 + cycle * 37;
-            const smoke = context.createRadialGradient(x + drift, height * .44 - cycle * height * .39, 1, x + drift, height * .44 - cycle * height * .39, radius);
-            smoke.addColorStop(0, `rgba(176, 160, 139, ${(1 - cycle) * .1})`);
-            smoke.addColorStop(1, "rgba(113, 104, 95, 0)");
-            context.fillStyle = smoke;
-            context.beginPath();
-            context.arc(x + drift, height * .44 - cycle * height * .39, radius, 0, Math.PI * 2);
-            context.fill();
+      function drawSmoke(time, delta) {
+        const animationTime = reducedMotion ? 0 : time;
+        context.save();
+        for (const puff of smokePuffs) {
+          if (!reducedMotion) {
+            puff.age += delta / puff.duration;
+            if (puff.age >= 1) puff.age = 0;
           }
+          const drift = Math.sin(animationTime * .00028 + puff.phase) * width * .012;
+          const x = width * (puff.source === 0 ? .14 : .91) + puff.drift * width * puff.age + drift;
+          const y = height * (.47 - puff.age * .34);
+          const radius = height * (.025 + puff.scale * .034) * (.5 + puff.age * .8);
+          context.globalAlpha = (1 - puff.age) * .62;
+          context.drawImage(smokeSprite, x - radius, y - radius, radius * 2, radius * 2);
         }
+        context.restore();
+      }
+
+      function drawSparks(time, delta) {
+        if (!embersEnabled) return;
+        const animationTime = reducedMotion ? 0 : time;
+        context.save();
+        for (const spark of sparkParticles) {
+          if (!reducedMotion) {
+            spark.age += delta;
+            if (spark.age >= spark.lifetime) {
+              resetSparkParticle(spark);
+            } else {
+              spark.vx *= .999;
+              spark.vy += spark.gravity * delta;
+              spark.x += spark.vx * delta;
+              spark.y += spark.vy * delta;
+            }
+          }
+
+          const progress = spark.age / spark.lifetime;
+          const alpha = Math.sin(Math.PI * progress) * (.65 + Math.sin(animationTime * .018 + spark.x) * .12);
+          const tailX = spark.x - spark.vx * 95;
+          const tailY = spark.y - spark.vy * 95;
+          const glowSize = spark.radius * (5 + (1 - progress) * 4);
+          context.globalAlpha = alpha * .65;
+          context.drawImage(emberGlowSprite, spark.x - glowSize, spark.y - glowSize, glowSize * 2, glowSize * 2);
+          context.globalAlpha = alpha;
+          context.strokeStyle = "rgba(255, 188, 100, .95)";
+          context.lineWidth = Math.max(.7, spark.radius * .8);
+          context.beginPath();
+          context.moveTo(tailX, tailY);
+          context.lineTo(spark.x, spark.y);
+          context.stroke();
+          context.fillStyle = "rgba(255, 242, 190, .95)";
+          context.beginPath();
+          context.arc(spark.x, spark.y, spark.radius * (.6 + (1 - progress) * .5), 0, Math.PI * 2);
+          context.fill();
+        }
+        context.restore();
+      }
+
+      function drawMoltenSplashes(delta) {
+        if (!embersEnabled) return;
+        context.save();
+        for (const droplet of moltenDroplets) {
+          if (!reducedMotion) {
+            if (!droplet.active) {
+              droplet.cooldown -= delta;
+              if (droplet.cooldown <= 0) {
+                droplet.active = true;
+                droplet.age = 0;
+                droplet.lifetime = 480 + Math.random() * 440;
+                droplet.x = width * [.35, .61, .83][droplet.source] + (Math.random() - .5) * width * .012;
+                droplet.y = height * .875;
+                droplet.vx = (Math.random() - .5) * .11;
+                droplet.vy = -.16 - Math.random() * .22;
+                droplet.gravity = .00042;
+              }
+            } else {
+              droplet.age += delta;
+              if (droplet.age >= droplet.lifetime) {
+                resetMoltenDroplet(droplet);
+                continue;
+              }
+              droplet.vy += droplet.gravity * delta;
+              droplet.x += droplet.vx * delta;
+              droplet.y += droplet.vy * delta;
+            }
+          }
+          if (!droplet.active) continue;
+
+          const alpha = 1 - droplet.age / droplet.lifetime;
+          const glowSize = droplet.radius * 6;
+          context.globalAlpha = alpha * .8;
+          context.drawImage(emberGlowSprite, droplet.x - glowSize, droplet.y - glowSize, glowSize * 2, glowSize * 2);
+          context.globalAlpha = alpha;
+          context.fillStyle = "rgba(255, 222, 137, .98)";
+          context.beginPath();
+          context.ellipse(droplet.x, droplet.y, droplet.radius, droplet.radius * 1.65, droplet.vx * 4, 0, Math.PI * 2);
+          context.fill();
+        }
+        context.restore();
       }
 
       function drawParticles(time, delta, gravityAngle) {
@@ -2747,6 +2905,9 @@
         const gravityMagnitude = activeLevel === 2 ? Math.abs(currentGravityProfile.force) : 0;
         const gravityX = -Math.sin(gravityAngle) * gravityMagnitude;
         const gravityY = Math.cos(gravityAngle) * gravityMagnitude;
+        const animationTime = reducedMotion ? 0 : time;
+        context.save();
+        let particleIndex = 0;
         for (const particle of particles) {
           if (!reducedMotion) {
             particle.x += (particle.drift + Math.sin(time * .001 + particle.phase) * .11 + gravityX * .32) * delta * .035;
@@ -2761,7 +2922,13 @@
               }
             }
           }
-          const shimmer = .65 + Math.sin(time * .003 + particle.phase) * .35;
+          const shimmer = .65 + Math.sin(animationTime * .003 + particle.phase) * .35;
+          if (particleIndex++ % 3 === 0) {
+            const glowSize = particle.radius * 3.2;
+            context.globalAlpha = particle.alpha * shimmer * .55;
+            context.drawImage(emberGlowSprite, particle.x - glowSize, particle.y - glowSize, glowSize * 2, glowSize * 2);
+          }
+          context.globalAlpha = 1;
           context.fillStyle = `rgba(255, ${128 + Math.floor(shimmer * 70)}, 75, ${particle.alpha * shimmer})`;
           context.strokeStyle = `rgba(255, 166, 91, ${particle.alpha * shimmer * .55})`;
           context.lineWidth = Math.max(.5, particle.radius * .55);
@@ -2773,6 +2940,7 @@
           context.arc(particle.x, particle.y, particle.radius * shimmer, 0, Math.PI * 2);
           context.fill();
         }
+        context.restore();
       }
 
       function drawFloor() {
