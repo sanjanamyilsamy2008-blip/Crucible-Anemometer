@@ -226,6 +226,73 @@
     .balance-status::before { display: inline-block; width: 6px; height: 6px; margin-right: 7px; border-radius: 50%; background: currentColor; box-shadow: 0 0 9px currentColor; content: ""; }
     .tower-dashboard[data-state="balanced"] .balance-status { color: #83e5a3; }
 
+    .tower-dashboard[data-level="2"] { width: min(660px, 54vw); }
+    .tower-dashboard[data-level="2"] .tower-list { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 7px; }
+    .tower-dashboard[data-level="2"] .tower-gauge { padding: 9px; }
+    .tower-dashboard[data-level="2"] .gauge-heading { margin-bottom: 7px; font-size: 8px; letter-spacing: .07em; }
+    .tower-dashboard[data-level="2"] .gauge-heading span:last-child { font-size: 7px; }
+    .tower-dashboard[data-level="2"] .gauge-speed { font-size: 22px; }
+    .tower-dashboard[data-level="2"] .gauge-track { margin: 7px 0; }
+
+    .gravity-status {
+      position: absolute;
+      top: -48px;
+      right: 2px;
+      color: #ffc982;
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: .14em;
+      text-transform: uppercase;
+      white-space: nowrap;
+      text-shadow: 0 0 12px rgba(255, 156, 77, .55);
+    }
+
+    .gauge-hazard {
+      margin: -2px 0 5px;
+      color: #ffad71;
+      font-size: 7px;
+      font-weight: 700;
+      letter-spacing: .1em;
+      text-transform: uppercase;
+    }
+
+    .gauge-hazard[hidden] { display: none; }
+
+    .level-objective {
+      width: min(390px, 100%);
+      padding: 22px;
+      border: 1px solid rgba(255, 185, 116, .23);
+      border-radius: 4px;
+      background: linear-gradient(135deg, rgba(24, 22, 19, .84), rgba(24, 20, 17, .42));
+      box-shadow: inset 0 1px rgba(255, 231, 201, .05);
+      pointer-events: auto;
+      animation: rise-in .45s ease both;
+    }
+
+    .level-objective[hidden] { display: none; }
+    .level-objective-kicker { margin: 0 0 13px; color: var(--gold); font-size: 9px; font-weight: 700; letter-spacing: .2em; text-transform: uppercase; }
+    .level-objective h2 { margin: 0; font: 500 clamp(34px, 4.2vw, 52px)/.96 Georgia, "Times New Roman", serif; letter-spacing: -.035em; }
+    .level-objective h2 span { color: #ffaf73; font-style: italic; }
+    .level-objective-copy { margin: 15px 0; color: #c0b7ab; font-size: 12px; line-height: 1.75; }
+
+    .level-target {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin: 17px 0 10px;
+      padding: 12px;
+      border: 1px solid rgba(255, 192, 130, .2);
+      border-radius: 3px;
+      background: rgba(10, 10, 9, .38);
+    }
+
+    .level-target span { color: #a99c8c; font-size: 8px; font-weight: 650; letter-spacing: .14em; }
+    .level-target strong { color: #ffd09a; font: 500 20px Georgia, serif; font-variant-numeric: tabular-nums; }
+    .level-hint { margin: 0; color: #a69d91; font-size: 10px; line-height: 1.65; }
+    .level-progress { min-height: 34px; margin: 12px 0; color: #ffad71; font-size: 10px; font-weight: 650; line-height: 1.5; }
+    .level-objective[data-complete="true"] .level-progress { color: #8fe3a5; }
+
     .tutorial-wash,
     .tutorial-spotlight,
     .tutorial-arrow,
@@ -345,6 +412,8 @@
       touch-action: manipulation;
       transition: background .2s ease, border-color .2s ease, box-shadow .2s ease;
     }
+
+    .scene[data-level="2"] .rotor-hit { top: 47%; left: 70%; width: min(13vw, 18vh); }
 
     .rotor-hit:hover {
       border-color: rgba(255, 173, 102, .4);
@@ -629,6 +698,9 @@
       .tower-gauge { padding: 8px; }
       .gauge-heading { font-size: 8px; letter-spacing: .09em; }
       .gauge-speed { font-size: 22px; }
+      .tower-dashboard[data-level="2"] { width: 53vw; }
+      .tower-dashboard[data-level="2"] .tower-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .level-objective { width: 36vw; padding: 16px; }
     }
 
     @media (max-width: 700px) {
@@ -643,6 +715,18 @@
         width: 34vw;
       }
       .tower-list { grid-template-columns: minmax(0, 1fr); gap: 7px; }
+      .scene[data-level="2"] .rotor-hit { top: 47%; left: 70%; width: min(20vw, 18vh); }
+      .tower-dashboard[data-level="2"] { width: 37vw; }
+      .tower-dashboard[data-level="2"] .tower-list { grid-template-columns: minmax(0, 1fr); }
+      .tower-dashboard[data-level="2"] { max-height: min(52svh, 430px); overflow-y: auto; overscroll-behavior: contain; }
+      .tower-dashboard[data-level="2"] .tower-gauge { padding: 7px; }
+      .tower-dashboard[data-level="2"] .gauge-heading { margin-bottom: 4px; }
+      .tower-dashboard[data-level="2"] .gauge-track { margin: 5px 0; }
+      .gravity-status { top: -38px; font-size: 7px; }
+      .level-objective { width: min(46vw, 280px); padding: 13px; }
+      .level-objective-copy { margin: 10px 0; font-size: 10px; }
+      .level-target { margin: 10px 0 7px; padding: 8px; }
+      .level-progress { min-height: 28px; margin: 8px 0; }
       .tower-gauge { padding: 8px; }
       .gauge-heading { margin-bottom: 5px; font-size: 8px; }
       .gauge-speed { font-size: 21px; }
@@ -666,6 +750,7 @@
       .edition { display: none; }
       .content { width: 54vw; }
       .tower-dashboard { width: 31vw; }
+      .tower-dashboard[data-level="2"] { width: 34vw; }
       .tower-gauge { padding: 6px; }
       .gauge-heading { font-size: 7px; letter-spacing: .08em; }
       .gauge-heading span:last-child { font-size: 7px; }
@@ -688,6 +773,16 @@
       .rotor-metrics { font-size: 7px; }
       .content { width: 56vw; }
       .tower-dashboard { width: 34vw; right: 3vw; }
+      .tower-dashboard[data-level="2"] { width: 38vw; }
+      .level-objective { width: min(48vw, 240px); padding: 10px; }
+      .level-objective-kicker { margin-bottom: 8px; font-size: 7px; }
+      .level-objective h2 { font-size: 30px; }
+      .level-objective-copy { margin: 8px 0; font-size: 9px; line-height: 1.45; }
+      .level-hint { font-size: 8px; line-height: 1.4; }
+      .level-target { gap: 5px; padding: 7px; }
+      .level-target span { font-size: 7px; }
+      .level-target strong { font-size: 16px; }
+      .level-progress { min-height: 0; font-size: 8px; line-height: 1.35; }
       .eyebrow { margin-bottom: 13px; }
       .intro { margin: 13px 0 16px; line-height: 1.55; }
       .menu-actions { gap: 6px; }
@@ -706,6 +801,7 @@
     <span class="sr-only" id="rotor-control-hint">Click to add a gust. Focus this control and use the left and right arrow keys or A and D to change direction. Space adds a stronger gust.</span>
     <span class="sr-only" id="rotor-status" aria-live="polite"></span>
     <section class="tower-dashboard" id="tower-dashboard" data-state="unbalanced" aria-label="Wind tower gauges. Adjust each heading until every wind reading is within 0.4 meters per second of the 11.5 meters per second target.">
+      <div class="gravity-status" id="gravity-status" hidden></div>
       <div class="balance-status" id="balance-status">Winds unbalanced</div>
       <div class="tower-list" id="tower-gauges"></div>
     </section>
@@ -750,14 +846,14 @@
       <div class="shift">
         <span class="status-light"></span>
         <span class="shift-copy">
-          <span>SHIFT 01 &nbsp;·&nbsp; IGNITION</span>
+          <span id="shift-title">SHIFT 01 &nbsp;·&nbsp; IGNITION</span>
           <span class="rotor-metrics" aria-hidden="true">ROTOR <strong id="rotor-speed">04.8</strong> RPM <strong id="rotor-direction">↻</strong> · <strong id="rotor-angle">000°</strong></span>
         </span>
       </div>
     </header>
 
     <section class="content" aria-labelledby="game-title">
-      <div class="menu">
+      <div class="menu" id="main-menu">
         <p class="eyebrow">The Emberworks await</p>
         <h1 id="game-title">Harness <span>the heat.</span></h1>
         <p class="intro">Deep beneath the ironworks, ancient wind engines stir. Step into the foundry, master the draft, and keep the crucible alive.</p>
@@ -772,14 +868,23 @@
           <button class="menu-button" type="button" data-action="settings"><span class="button-label"><span class="button-icon" aria-hidden="true">⚙</span>Settings</span></button>
           <button class="menu-button" type="button" data-action="exit"><span class="button-label"><span class="button-icon" aria-hidden="true">↗</span>Exit</span></button>
         </nav>
-        <p class="key-hint">SET EACH TOWER'S HEADING UNTIL ALL THREE WIND GAUGES TURN GREEN.</p>
+          <p class="key-hint">SET EACH TOWER'S HEADING UNTIL ALL THREE WIND GAUGES TURN GREEN.</p>
       </div>
+      <section class="level-objective" id="level-objective" data-complete="false" aria-labelledby="level-title" hidden>
+        <p class="level-objective-kicker">Level 02 &nbsp;·&nbsp; Advanced calibration</p>
+        <h2 id="level-title" tabindex="-1">Ashfall <span>Gallery</span></h2>
+        <p class="level-objective-copy">Align five wind nodes to one target. Gravity shifts the drafts each phase.</p>
+        <div class="level-target"><span>SHARED WIND TARGET</span><strong id="level-target">11.5 M/S</strong></div>
+        <p class="level-hint">Orange COOLING marks slag-deflected nodes. Re-tune them before gravity shifts.</p>
+        <p class="level-progress" id="level-progress" aria-live="polite">Calibrate all five nodes to begin the shift.</p>
+        <button class="menu-button" id="return-to-menu" type="button"><span class="button-label"><span class="button-icon" aria-hidden="true">←</span>Return to foundry</span></button>
+      </section>
     </section>
 
     <footer class="bottombar">
       <span class="location">
         <svg viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 14s5-4.6 5-8A5 5 0 0 0 3 6c0 3.4 5 8 5 8Z" stroke="currentColor" stroke-width="1.2"/><circle cx="8" cy="6" r="1.6" stroke="currentColor" stroke-width="1.2"/></svg>
-        Sector 07 &nbsp; / &nbsp; The Emberworks
+        <span id="location-label">Sector 07 &nbsp; / &nbsp; The Emberworks</span>
       </span>
       <span class="edition">A NEW AGE OF INDUSTRY &nbsp;·&nbsp; V. 01.04</span>
     </footer>
@@ -809,6 +914,15 @@
       const towerGaugeList = document.querySelector("#tower-gauges");
       const balanceStatus = document.querySelector("#balance-status");
       const towerAnnouncer = document.querySelector("#tower-announcer");
+      const gravityStatus = document.querySelector("#gravity-status");
+      const shiftTitle = document.querySelector("#shift-title");
+      const locationLabel = document.querySelector("#location-label");
+      const mainMenu = document.querySelector("#main-menu");
+      const levelObjective = document.querySelector("#level-objective");
+      const levelTitle = document.querySelector("#level-title");
+      const levelTarget = document.querySelector("#level-target");
+      const levelProgress = document.querySelector("#level-progress");
+      const returnToMenu = document.querySelector("#return-to-menu");
       const tutorialWash = document.querySelector("#tutorial-wash");
       const tutorialSpotlight = document.querySelector("#tutorial-spotlight");
       const tutorialArrow = document.querySelector("#tutorial-arrow");
@@ -824,10 +938,44 @@
       const tutorialBack = document.querySelector("#tutorial-back");
       const tutorialNext = document.querySelector("#tutorial-next");
       const tutorialSkip = document.querySelector("#tutorial-skip");
-      const windTowers = [
+      const levelOneTowers = [
         { name: "West tower", heading: 15, windDirection: 30, phase: .5 },
         { name: "Crucible tower", heading: 0, windDirection: 150, phase: 2.5 },
         { name: "East tower", heading: 180, windDirection: 270, phase: 4.5 }
+      ];
+      let windTowers = levelOneTowers.map(tower => ({ ...tower }));
+      const levelTwoTowers = [
+        { name: "West anemometer", label: "N01 · WEST", heading: 0, targetHeading: 120, x: .38, y: .47, phase: .3 },
+        { name: "Foundry anemometer", label: "N02 · FOUNDRY", heading: 60, targetHeading: 180, x: .54, y: .43, phase: 1.2 },
+        { name: "Crucible anemometer", label: "N03 · CRUCIBLE", heading: 120, targetHeading: 240, x: .70, y: .47, phase: 2.1 },
+        { name: "Gallery anemometer", label: "N04 · GALLERY", heading: 180, targetHeading: 300, x: .84, y: .43, phase: 3.0 },
+        { name: "East anemometer", label: "N05 · EAST", heading: 240, targetHeading: 30, x: .96, y: .47, phase: 3.9 }
+      ];
+      const gravityProfiles = [
+        {
+          label: "LOW GRAVITY",
+          target: 11.5,
+          windOffsets: [0, 0, 0, 0, 0],
+          slagOffsets: [0, 30, 0, 15, 0],
+          coolingNodes: [1, 3],
+          force: -.3,
+        },
+        {
+          label: "GRAVITY SURGE",
+          target: 10.8,
+          windOffsets: [15, -15, 30, -30, 45],
+          slagOffsets: [30, 0, 0, 0, 30],
+          coolingNodes: [0, 4],
+          force: 1.1,
+        },
+        {
+          label: "HIGH GRAVITY",
+          target: 12,
+          windOffsets: [-30, 30, -15, 45, -45],
+          slagOffsets: [0, 0, 30, 0, 0],
+          coolingNodes: [2],
+          force: 2,
+        }
       ];
       const tutorialSteps = [
         {
@@ -874,10 +1022,11 @@
       ];
       const levels = [
         { number: "01", name: "The Ignition", description: "A quiet furnace. A first draft." },
-        { number: "02", name: "Ashfall Gallery", description: "Crosswinds gather beyond the stacks." },
+        { number: "02", name: "Ashfall Gallery", description: "Five wind nodes. Shifting gravity. Cooling slag." },
         { number: "03", name: "The Deep Crucible", description: "The old heart burns without a keeper." }
       ];
       let selectedLevel = 0;
+      let activeLevel = 1;
       let reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       let embersEnabled = true;
       let width = 0;
@@ -895,6 +1044,13 @@
       let tutorialActive = false;
       let tutorialStep = 0;
       let tutorialReturnFocus = null;
+      let gravityCycleStart = 0;
+      let gravityCycleDuration = 24000;
+      let gravityProfileIndex = 0;
+      let currentGravityProfile = gravityProfiles[0];
+      let gravityTimer = 0;
+      let nextGravityUiUpdateAt = 0;
+      let levelTwoComplete = false;
 
       function resize() {
         const rect = scene.getBoundingClientRect();
@@ -951,23 +1107,67 @@
         if (reducedMotion) renderStatic();
       }
 
+      function updateGravityCycle(time) {
+        if (activeLevel !== 2) return;
+        const elapsed = Math.max(0, time - gravityCycleStart);
+        const nextIndex = levelTwoComplete
+          ? gravityProfileIndex
+          : Math.floor(elapsed / gravityCycleDuration) % gravityProfiles.length;
+
+        if (nextIndex !== gravityProfileIndex) {
+          gravityProfileIndex = nextIndex;
+          currentGravityProfile = gravityProfiles[gravityProfileIndex];
+          const coolingNodes = currentGravityProfile.coolingNodes
+            .map(index => `node ${String(index + 1).padStart(2, "0")}`).join(" and ");
+          towerAnnouncer.textContent = `${currentGravityProfile.label}. Cooling slag is now affecting ${coolingNodes}. Recalibrate the five wind nodes.`;
+          nextGravityUiUpdateAt = 0;
+        }
+
+        currentGravityProfile = gravityProfiles[gravityProfileIndex];
+        if (time < nextGravityUiUpdateAt) return;
+
+        const remaining = levelTwoComplete
+          ? "LOCKED"
+          : `${Math.ceil((gravityCycleDuration - elapsed % gravityCycleDuration) / 1000)}S`;
+        const coolingLabels = currentGravityProfile.coolingNodes
+          .map(index => `N${String(index + 1).padStart(2, "0")}`);
+        gravityStatus.textContent = `${currentGravityProfile.label} · ${remaining} · COOLING: ${coolingLabels.join(", ")}`;
+        levelTarget.textContent = `${currentGravityProfile.target.toFixed(1)} M/S`;
+        nextGravityUiUpdateAt = time + 250;
+      }
+
       function updateTowerGauges(time) {
-        const readings = windTowers.map(tower => {
+        const target = activeLevel === 2 ? currentGravityProfile.target : 11.5;
+        const tolerance = activeLevel === 2 ? .5 : .4;
+        const readings = windTowers.map((tower, index) => {
+          if (activeLevel === 2) {
+            const effectiveHeading = (
+              tower.targetHeading +
+              currentGravityProfile.windOffsets[index] +
+              currentGravityProfile.slagOffsets[index]
+            ) % 360;
+            const difference = (tower.heading - effectiveHeading) * Math.PI / 180;
+            return target - 5 * ((1 - Math.cos(difference)) / 2) + Math.sin(time * .0012 + tower.phase) * .035;
+          }
           const difference = (tower.heading - tower.windDirection) * Math.PI / 180;
           return 5 + 13 * ((1 + Math.cos(difference)) / 2) + Math.sin(time * .0012 + tower.phase) * .035;
         });
         const gap = Math.max(...readings) - Math.min(...readings);
-        const targetDeviation = Math.max(...readings.map(reading => Math.abs(reading - 11.5)));
-        const balanced = gap <= .4 && targetDeviation <= .4;
+        const targetDeviation = Math.max(...readings.map(reading => Math.abs(reading - target)));
+        const balanced = gap <= tolerance && targetDeviation <= tolerance;
         const state = balanced ? "balanced" : "unbalanced";
 
         towerDashboard.dataset.state = state;
         balanceStatus.textContent = `${balanced ? "Winds balanced" : "Winds unbalanced"} · Δ ${gap.toFixed(1)} m/s`;
 
         if (previousBalancedState !== balanced) {
-          towerAnnouncer.textContent = balanced
-            ? `Winds balanced. All tower readings are within 0.4 meters per second of the 11.5 meters per second target.`
-            : `Winds unbalanced. Adjust each heading until all readings match the 11.5 meters per second target.`;
+          towerAnnouncer.textContent = activeLevel === 2
+            ? balanced
+              ? `All five nodes balanced within ${tolerance.toFixed(1)} meters per second of the ${target.toFixed(1)} meters per second target.`
+              : `Five nodes unbalanced. Adjust each heading to the ${target.toFixed(1)} meters per second target.`
+            : balanced
+              ? `Winds balanced. All tower readings are within 0.4 meters per second of the 11.5 meters per second target.`
+              : `Winds unbalanced. Adjust each heading until all readings match the 11.5 meters per second target.`;
           previousBalancedState = balanced;
         }
 
@@ -976,10 +1176,25 @@
           tower.reading = reading;
           tower.card.dataset.state = state;
           tower.card.querySelector(".gauge-heading span:last-child").textContent = balanced ? "BALANCED" : "UNBALANCED";
+          tower.card.querySelector(".gauge-target strong").textContent = target.toFixed(1);
+          tower.hazard.hidden = activeLevel !== 2 || !currentGravityProfile.coolingNodes.includes(index);
           tower.speedOutput.textContent = reading.toFixed(1);
           tower.speedMeter.setAttribute("aria-valuenow", reading.toFixed(1));
           tower.meterFill.style.setProperty("--meter-level", (reading / 20).toFixed(3));
         });
+
+        if (activeLevel === 2) {
+          levelObjective.dataset.complete = String(levelTwoComplete || balanced);
+          if (balanced && !levelTwoComplete) {
+            levelTwoComplete = true;
+            levelProgress.textContent = "All five nodes balanced. Ashfall Gallery shift complete.";
+            towerAnnouncer.textContent = levelProgress.textContent;
+            nextGravityUiUpdateAt = 0;
+          } else if (!levelTwoComplete) {
+            const readyCount = windTowers.filter(tower => Math.abs(tower.reading - target) <= tolerance).length;
+            levelProgress.textContent = `${readyCount} of 5 nodes within ${tolerance.toFixed(1)} m/s. Re-align before gravity shifts.`;
+          }
+        }
 
         updateTutorialProgress();
         return readings;
@@ -988,12 +1203,13 @@
       function renderTowerGauges() {
         towerGaugeList.innerHTML = windTowers.map((tower, index) => `
           <article class="tower-gauge" data-state="unbalanced">
-            <div class="gauge-heading"><span>Tower 0${index + 1}</span><span>UNBALANCED</span></div>
+            <div class="gauge-heading"><span>${tower.label || `Tower 0${index + 1}`}</span><span>UNBALANCED</span></div>
             <div class="gauge-reading">
               <output class="gauge-speed">00.0</output>
               <span class="gauge-unit">M/S</span>
               <span class="gauge-target"><span>TARGET</span><strong>11.5</strong></span>
             </div>
+            <p class="gauge-hazard" hidden>COOLING SLAG · WIND DEFLECTED</p>
             <div class="gauge-track" role="meter" aria-label="${tower.name} wind speed" aria-valuemin="0" aria-valuemax="20" aria-valuenow="0">
               <div class="gauge-fill"></div>
             </div>
@@ -1009,6 +1225,7 @@
           tower.speedOutput = card.querySelector(".gauge-speed");
           tower.speedMeter = card.querySelector(".gauge-track");
           tower.meterFill = card.querySelector(".gauge-fill");
+          tower.hazard = card.querySelector(".gauge-hazard");
           tower.angleOutput = card.querySelector(".gauge-angle-value");
           tower.angleSlider = card.querySelector(".gauge-slider");
           tower.angleSlider.addEventListener("input", () => {
@@ -1018,6 +1235,69 @@
             if (reducedMotion) renderStatic();
           });
         });
+      }
+
+      function syncGravityTimer() {
+        if (gravityTimer) {
+          clearInterval(gravityTimer);
+          gravityTimer = 0;
+        }
+        if (activeLevel === 2 && reducedMotion) {
+          gravityTimer = window.setInterval(() => {
+            const time = performance.now();
+            updateGravityCycle(time);
+            updateTowerGauges(time);
+            renderStatic();
+          }, 500);
+        }
+      }
+
+      function enterLevelTwo() {
+        activeLevel = 2;
+        scene.dataset.level = "2";
+        windTowers = levelTwoTowers.map(tower => ({ ...tower }));
+        gravityProfileIndex = 0;
+        currentGravityProfile = gravityProfiles[0];
+        gravityCycleStart = performance.now();
+        nextGravityUiUpdateAt = 0;
+        levelTwoComplete = false;
+        previousBalancedState = null;
+        mainMenu.hidden = true;
+        levelObjective.hidden = false;
+        levelObjective.dataset.complete = "false";
+        towerDashboard.dataset.level = "2";
+        towerDashboard.setAttribute("aria-label", "Level 2 wind gauges. Balance all five nodes to the changing target. Cooling slag deflects the wind at marked nodes.");
+        gravityStatus.hidden = false;
+        shiftTitle.textContent = "SHIFT 02 · ASHFALL";
+        locationLabel.textContent = "Sector 08 / Ashfall Gallery";
+        levelProgress.textContent = "Calibrate all five nodes to begin the shift.";
+        levelTitle.focus();
+        renderTowerGauges();
+        const time = performance.now();
+        updateGravityCycle(time);
+        updateTowerGauges(time);
+        nextGaugeUpdateAt = 0;
+        renderStatic();
+        syncGravityTimer();
+      }
+
+      function returnToFoundry() {
+        activeLevel = 1;
+        scene.dataset.level = "1";
+        windTowers = levelOneTowers.map(tower => ({ ...tower }));
+        previousBalancedState = null;
+        mainMenu.hidden = false;
+        levelObjective.hidden = true;
+        towerDashboard.dataset.level = "1";
+        towerDashboard.setAttribute("aria-label", "Wind tower gauges. Adjust each heading until every wind reading is within 0.4 meters per second of the 11.5 meters per second target.");
+        gravityStatus.hidden = true;
+        shiftTitle.textContent = "SHIFT 01 · IGNITION";
+        locationLabel.textContent = "Sector 07 / The Emberworks";
+        renderTowerGauges();
+        nextGaugeUpdateAt = 0;
+        renderStatic();
+        syncGravityTimer();
+        mainMenu.querySelector('[data-action="levels"]').focus();
       }
 
       function updateTutorialLayout() {
@@ -1401,6 +1681,47 @@
         context.restore();
       }
 
+      function drawCoolingSlag(time) {
+        if (activeLevel !== 2) return;
+        currentGravityProfile.coolingNodes.forEach(index => {
+          const x = width * levelTwoTowers[index].x;
+          const y = height * .83;
+          const scale = Math.max(.55, Math.min(1, width / 1100));
+          const widthSize = width * .026 * scale;
+          const pulse = .45 + Math.sin(time * .002 + index) * .12;
+          context.save();
+          context.translate(x, y);
+          context.rotate(Math.sin(time * .0007 + index) * .035);
+          context.shadowColor = "rgba(255, 119, 55, .75)";
+          context.shadowBlur = 8 + pulse * 10;
+          context.fillStyle = "#31251f";
+          context.beginPath();
+          context.moveTo(-widthSize, 0);
+          context.lineTo(-widthSize * .82, -height * .026);
+          context.lineTo(-widthSize * .38, -height * .042);
+          context.lineTo(widthSize * .08, -height * .033);
+          context.lineTo(widthSize * .45, -height * .046);
+          context.lineTo(widthSize * .88, -height * .02);
+          context.lineTo(widthSize, 0);
+          context.closePath();
+          context.fill();
+          context.shadowBlur = 0;
+          context.strokeStyle = `rgba(255, 139, 68, ${pulse})`;
+          context.lineWidth = Math.max(1.5, height * .002);
+          context.beginPath();
+          context.moveTo(-widthSize * .52, -height * .012);
+          context.lineTo(-widthSize * .17, -height * .025);
+          context.lineTo(widthSize * .08, -height * .018);
+          context.lineTo(widthSize * .34, -height * .036);
+          context.stroke();
+          context.fillStyle = "rgba(255, 177, 111, .85)";
+          context.font = `700 ${Math.max(7, height * .009)}px Segoe UI, sans-serif`;
+          context.textAlign = "center";
+          context.fillText("COOLING SLAG", 0, -height * .052);
+          context.restore();
+        });
+      }
+
       function drawFurnace(x, y, scale, time) {
         const glow = .82 + Math.sin(time * .0018 + x) * .12;
         context.save();
@@ -1668,10 +1989,11 @@
         if (!embersEnabled) return;
         for (const particle of particles) {
           if (!reducedMotion) {
-            particle.y -= particle.rise * delta * .035;
+            const gravity = activeLevel === 2 ? currentGravityProfile.force : 0;
+            particle.y += (-particle.rise + gravity * .32) * delta * .035;
             particle.x += (particle.drift + Math.sin(time * .001 + particle.phase) * .11) * delta * .035;
-            if (particle.y < -4) {
-              particle.y = height + 3;
+            if (particle.y < -4 || particle.y > height + 4) {
+              particle.y = gravity > 0 ? -3 : height + 3;
               particle.x = Math.random() * width;
             }
           }
@@ -1720,6 +2042,7 @@
         const delta = Math.min(42, time - (draw.lastTime || time));
         draw.lastTime = time;
         updateRotor(time, delta);
+        updateGravityCycle(time);
         if (time >= nextGaugeUpdateAt) {
           updateTowerGauges(time);
           nextGaugeUpdateAt = time + 100;
@@ -1758,19 +2081,41 @@
         drawSmoke(time);
         drawFloor();
         drawSlag(time);
+        drawCoolingSlag(time);
         drawCatwalk();
 
         const compact = width < 700;
-        const machineRadius = Math.min(width * (compact ? .3 : .17), height * (compact ? .2 : .255));
-        const machineX = width * (compact ? .84 : .73);
-        const spin = reducedMotion ? 0 : rotorAngle;
-        const towerPositions = compact
-          ? [{ x: .49, y: .47, radius: Math.min(width * .14, height * .1) }, { x: .94, y: .47, radius: Math.min(width * .12, height * .09) }]
-          : [{ x: .49, y: .47, radius: Math.min(width * .075, height * .12) }, { x: .94, y: .47, radius: Math.min(width * .07, height * .11) }];
+        if (activeLevel === 2) {
+          levelTwoTowers.forEach((tower, index) => {
+            const radius = Math.min(width * (compact ? .075 : .044), height * (compact ? .065 : .075));
+            const highlighted = index === 2;
+            drawMachine(
+              width * tower.x,
+              height * tower.y,
+              highlighted ? radius * 1.25 : radius,
+              windTowers[index].heading,
+              reducedMotion ? 0 : time * (.00015 + windTowers[index].reading * .000018),
+              highlighted
+            );
+            context.save();
+            context.fillStyle = "rgba(255, 213, 170, .82)";
+            context.font = `600 ${Math.max(7, height * .009)}px Segoe UI, sans-serif`;
+            context.textAlign = "center";
+            context.fillText(tower.label, width * tower.x, height * (tower.y - .14));
+            context.restore();
+          });
+        } else {
+          const machineRadius = Math.min(width * (compact ? .3 : .17), height * (compact ? .2 : .255));
+          const machineX = width * (compact ? .84 : .73);
+          const spin = reducedMotion ? 0 : rotorAngle;
+          const towerPositions = compact
+            ? [{ x: .49, y: .47, radius: Math.min(width * .14, height * .1) }, { x: .94, y: .47, radius: Math.min(width * .12, height * .09) }]
+            : [{ x: .49, y: .47, radius: Math.min(width * .075, height * .12) }, { x: .94, y: .47, radius: Math.min(width * .07, height * .11) }];
 
-        drawMachine(width * towerPositions[0].x, height * towerPositions[0].y, towerPositions[0].radius, windTowers[0].heading, reducedMotion ? 0 : time * (.00015 + windTowers[0].reading * .000018));
-        drawMachine(width * towerPositions[1].x, height * towerPositions[1].y, towerPositions[1].radius, windTowers[2].heading, reducedMotion ? 0 : time * (.00015 + windTowers[2].reading * .000018));
-        drawMachine(machineX, height * .52, machineRadius, windTowers[1].heading, spin, true);
+          drawMachine(width * towerPositions[0].x, height * towerPositions[0].y, towerPositions[0].radius, windTowers[0].heading, reducedMotion ? 0 : time * (.00015 + windTowers[0].reading * .000018));
+          drawMachine(width * towerPositions[1].x, height * towerPositions[1].y, towerPositions[1].radius, windTowers[2].heading, reducedMotion ? 0 : time * (.00015 + windTowers[2].reading * .000018));
+          drawMachine(machineX, height * .52, machineRadius, windTowers[1].heading, spin, true);
+        }
         drawParticles(time, delta);
 
         if (!reducedMotion) raf = requestAnimationFrame(draw);
@@ -1786,12 +2131,12 @@
         const level = levels[selectedLevel];
         const templates = {
           start: `
-            <p class="dialog-kicker">The Emberworks &nbsp;·&nbsp; Shift 01</p>
+            <p class="dialog-kicker">The Emberworks &nbsp;·&nbsp; Shift ${selectedLevel === 1 ? "02" : "01"}</p>
             <h2 id="dialog-title">${level.name}</h2>
-            <p class="dialog-copy" id="dialog-copy">The bellows are primed, the furnace is lit, and the wind engines are turning. Your first shift starts here. Ready to enter the foundry?</p>
+            <p class="dialog-copy" id="dialog-copy">${selectedLevel === 1 ? "Five wind nodes face shifting gravity and cooling slag. Balance every reading before the next phase changes the drafts." : "The bellows are primed, the furnace is lit, and the wind engines are turning. Your first shift starts here. Ready to enter the foundry?"}</p>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Not yet</button>
-              <button class="dialog-button primary" type="button" data-dialog-action="launch">Begin shift &nbsp; →</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="launch">${selectedLevel === 1 ? "Enter Ashfall &nbsp; →" : "Begin Level 1 tutorial &nbsp; →"}</button>
             </div>`,
           levels: `
             <p class="dialog-kicker">Choose your expedition</p>
@@ -1800,11 +2145,11 @@
             <div class="level-list">${levels.map((item, index) => `
               <button class="level-option" type="button" data-level="${index}" aria-pressed="${index === selectedLevel}">
                 <span><span class="level-number">SECTOR ${item.number}</span><span class="level-name">${item.name}</span></span>
-                <span class="level-state">${index === 0 ? "AVAILABLE" : "LOCKED"}</span>
+                <span class="level-state">${index < 2 ? "AVAILABLE" : "LOCKED"}</span>
               </button>`).join("")}</div>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Back</button>
-              <button class="dialog-button primary" type="button" data-dialog-action="choose-level" ${selectedLevel !== 0 ? "disabled" : ""}>${selectedLevel === 0 ? "Enter level &nbsp; →" : "Coming soon"}</button>
+              <button class="dialog-button primary" type="button" data-dialog-action="choose-level" ${selectedLevel > 1 ? "disabled" : ""}>${selectedLevel < 2 ? "Enter level &nbsp; →" : "Coming soon"}</button>
             </div>`,
           instructions: `
             <p class="dialog-kicker">A keeper's field guide</p>
@@ -1813,9 +2158,9 @@
             <ol class="instruction-list">
               <li><b>01</b><span>Watch the anemometer vanes to read the changing draft.</span></li>
               <li><b>02</b><span>Keep the furnace breathing; let molten heat guide your path.</span></li>
-              <li><b>03</b><span>Explore each sector to uncover the old foundry's secrets.</span></li>
+              <li><b>03</b><span>Level 2 adds five wind nodes, shifting gravity targets, and cooling slag that deflects exposed winds.</span></li>
               <li><b>04</b><span>Click the rotor or focus it and use Left/Right or A/D. Space adds a stronger gust.</span></li>
-              <li><b>05</b><span>Adjust each tower's heading slider until all three wind speeds match. Green gauges mean the foundry is balanced.</span></li>
+              <li><b>05</b><span>Adjust each tower's heading slider until its speed matches the target. Green gauges mean the foundry is balanced.</span></li>
             </ol>
             <div class="dialog-actions">
               <button class="dialog-button" type="button" data-dialog-action="close">Understood</button>
@@ -1892,7 +2237,14 @@
         const button = event.target.closest("[data-action]");
         if (!button) return;
         const action = button.dataset.action;
-        if (action === "start") renderDialog("start");
+        if (action === "start") {
+          selectedLevel = 0;
+          renderDialog("start");
+        }
+        else if (action === "levels") {
+          selectedLevel = 0;
+          renderDialog("levels");
+        }
         else renderDialog(action);
       });
 
@@ -1926,13 +2278,14 @@
         if (action === "close" || action === "confirm-exit") closeDialog();
         if (action === "launch") {
           closeDialog();
-          startTutorial();
+          if (selectedLevel === 1) enterLevelTwo();
+          else startTutorial();
         }
         if (action === "start-tutorial") {
           closeDialog();
           startTutorial();
         }
-        if (action === "choose-level") renderDialog("start");
+        if (action === "choose-level" && selectedLevel < 2) renderDialog("start");
       });
 
       dialogContent.addEventListener("change", event => {
@@ -1943,10 +2296,12 @@
           scene.classList.toggle("reduced-motion", reducedMotion);
           renderStatic();
           if (!reducedMotion) raf = requestAnimationFrame(draw);
+          syncGravityTimer();
         }
       });
 
       closeButton.addEventListener("click", closeDialog);
+      returnToMenu.addEventListener("click", returnToFoundry);
       backdrop.addEventListener("click", event => {
         if (event.target === backdrop) closeDialog();
       });
