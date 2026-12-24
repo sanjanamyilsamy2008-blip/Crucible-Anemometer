@@ -1871,6 +1871,7 @@
 
       function enterLevelTwo() {
         stopLevelTimer();
+        levelTimedOut = false;
         activeLevel = 2;
         resetPerformanceRun();
         scene.dataset.level = "2";
@@ -2017,6 +2018,7 @@
       }
 
       function resetLevelOneRun() {
+        levelTimedOut = false;
         activeLevel = 1;
         windTowers = levelOneTowers.map(tower => ({ ...tower }));
         levelOneRunStarted = true;
